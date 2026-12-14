@@ -210,6 +210,17 @@ async function renderTeachers(){
       I.map(i=>`<div class="trow"><div><b>${esc(i.email)}</b> <span class="pill wait">รอเข้าระบบครั้งแรก</span></div><button class="btn quiet sm" onclick="uninvite('${esc(i.email)}')">ยกเลิก</button></div>`).join('');}
   catch(e){box.textContent='โหลดรายชื่อครูไม่ได้: '+errMsg(e);}
 }
+const INVITE_MSG=()=>`สวัสดีครับ ขอชวนลองใช้ ScoreSnap ระบบตรวจงานและเก็บคะแนนใน BJ1 Smart Classroom ครับ 📷
+✅ สแกน QR หรือแตะชื่อนักเรียน ให้คะแนนเสร็จในวินาทีเดียว
+✅ คิดคะแนนเก็บ กลางภาค ปลายภาค และตัดเกรดให้อัตโนมัติ
+✅ นักเรียนเช็กคะแนนและงานค้างได้เอง (ใช้ PIN)
+✅ ข้อมูลของแต่ละครูแยกกัน คนอื่นมองไม่เห็น
+
+👉 เปิด https://aofnattakit.github.io/scoresnap/v4/
+กด "เข้าสู่ระบบ" › ครู › เข้าสู่ระบบด้วย Google (ใช้อีเมลที่แจ้งไว้)
+ถ้าขึ้นว่า Google ยังไม่ได้ตรวจแอป ให้กด ขั้นสูง › ไปที่ BJ1 Smart Classroom ได้เลยครับ 🙏`;
+async function copyInvite(){const m=INVITE_MSG();try{await navigator.clipboard.writeText(m);}catch(e){const t=document.createElement('textarea');t.value=m;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e2){}t.remove();}toast('คัดลอกข้อความชวนแล้ว · ไปวางใน LINE ได้เลย');}
+function lineInvite(){window.open('https://line.me/R/share?text='+encodeURIComponent(INVITE_MSG()),'_blank','noopener');}
 async function inviteTeacher(){
   const el=document.getElementById('tEmail');const e=el.value.trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('อีเมลไม่ถูกต้อง');return;}
@@ -312,4 +323,4 @@ async function bootV4(){
     setSync(QUEUE.length?'offline':'ok');
   }catch(e){const m=errMsg(e);if(/AUTH/.test(m))logout('กรุณาเข้าสู่ระบบอีกครั้ง');else{setSync('offline');toast('เชื่อมต่อไม่ได้ ใช้ข้อมูลล่าสุดในเครื่อง');}}
 }
-bootV4();
+bootV4().then(()=>{if(/invite/.test(location.hash)&&TOKEN==='sb'){showView('settings');setTimeout(()=>{const p=document.getElementById('adminPanel');if(p&&!p.hidden){p.scrollIntoView({behavior:'smooth',block:'start'});const e=document.getElementById('tEmail');e&&e.focus();}},400);}});

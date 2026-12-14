@@ -54,6 +54,9 @@ s = s[:i] + '''  <div class="panel stack">
     <p class="small muted">เชิญครูด้วยอีเมล Google แล้วให้ครูท่านนั้นเปิด ScoreSnap กดเข้าสู่ระบบด้วย Google · ครูแต่ละท่านเห็นเฉพาะวิชาของตัวเอง</p></div></div>
     <div class="row"><div class="col grow"><label for="tEmail">อีเมลครูที่จะเชิญ</label><input id="tEmail" type="email" placeholder="name@gmail.com"></div>
       <button class="btn" onclick="inviteTeacher()">เชิญ</button></div>
+    <div class="row"><span class="small muted">เชิญแล้วส่งข้อความชวนให้ครูท่านนั้น:</span>
+      <button class="btn quiet sm" onclick="copyInvite()">⧉ คัดลอกข้อความชวน</button>
+      <button class="btn sm" style="background:#06c755;border-color:#06c755;color:#fff" onclick="lineInvite()">💬 ส่งเข้า LINE</button></div>
     <div id="tList" class="tlist"></div>
   </div>
   <div class="panel stack">
