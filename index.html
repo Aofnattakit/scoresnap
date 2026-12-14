@@ -181,6 +181,31 @@ td.act{text-align:right}
 .bar>i{display:block;height:100%;background:linear-gradient(90deg,#16a99a,#2b86ea);border-radius:999px;transition:width .3s}
 
 /* ---------- check-in ---------- */
+.ci-search{position:relative}
+.idbox.ci-q{font-family:var(--f-body);font-size:1.25rem;letter-spacing:0}
+.ci-sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--surface-solid);border:1px solid var(--line-strong);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.ci-sug button{display:flex;width:100%;align-items:center;gap:10px;padding:10px 14px;border:0;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer;border-top:1px solid var(--line)}
+.ci-sug button:first-child{border-top:0}.ci-sug button:hover,.ci-sug button.on{background:var(--accent-soft)}
+.ci-sug .no{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);min-width:64px}.ci-sug .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-sug .st{font-size:.75rem;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.ci-rooms-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ci-only{font-size:.8rem;color:var(--muted);padding:3px 10px}
+.ci-rooms{display:flex;gap:8px;flex-wrap:wrap}
+.ci-rooms button{border:1.5px solid var(--line-strong);background:var(--surface-solid);color:var(--ink);border-radius:99px;padding:6px 14px;font:600 .92rem var(--f-body);cursor:pointer}
+.ci-rooms button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ci-rooms button small{font-weight:500;opacity:.75;margin-left:4px}
+.ci-roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:420px;overflow:auto;padding:2px}
+.ci-roster:empty{display:none}
+.rs{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 10px 7px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface-solid);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:58px;transition:transform .1s}
+.rs:active{transform:scale(.96)}
+.rs b{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);font-weight:600}
+.rs span{font-weight:600;font-size:.95rem;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs i{position:absolute;top:6px;right:8px;font-style:normal;font-family:var(--f-mono);font-size:.8rem;font-weight:700}
+.rs.ok{background:var(--ok-soft);border-color:#8fd3c3}.rs.ok i{color:var(--ok)}
+.rs.late{background:var(--warn-soft);border-color:#f1c08c}.rs.late i{color:var(--warn)}
+.rs.missing{background:var(--bad-soft);border-color:#f0aaaa}.rs.missing i{color:var(--bad)}
+.rs.excused{opacity:.55}
+.ci-hint{font-size:.85rem;color:var(--muted)}
 .idbox{font-family:var(--f-mono);font-size:1.6rem;font-weight:600;letter-spacing:.06em;text-align:center;min-height:62px;border-radius:16px}
 .found{display:none;border:1px solid var(--accent);background:var(--accent-soft);border-radius:16px;padding:16px;gap:12px;flex-direction:column}
 .found.show{display:flex}
@@ -791,9 +816,18 @@ tr.imp-bad td{color:var(--muted);text-decoration:line-through} tr.imp-bad td:las
         </div>
       </div>
       <div class="col">
-        <label for="ciId">หรือพิมพ์เลขประจำตัว</label>
-        <input id="ciId" class="idbox" placeholder="00000" autocomplete="off" inputmode="numeric"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();ciFind()}">
+        <label for="ciId">หรือค้นหา: เลขประจำตัว · ชื่อ · เลขที่</label>
+        <div class="ci-search">
+          <input id="ciId" class="idbox ci-q" placeholder="พิมพ์เลขหรือชื่อ" autocomplete="off" enterkeyhint="go"
+            oninput="ciSuggest()" onkeydown="ciKey(event)" onblur="setTimeout(ciSugHide,180)">
+          <div class="ci-sug" id="ciSug" hidden></div>
+        </div>
+      </div>
+      <div class="col ci-roomwrap">
+        <div class="ci-rooms-h"><span class="label">หรือแตะชื่อจากรายชื่อห้อง</span>
+          <label class="ci-only sj-ck"><input type="checkbox" id="ciOnlyLeft" onchange="renderCiRoster()"> เฉพาะคนที่ยังไม่ส่ง</label></div>
+        <div class="ci-rooms" id="ciRooms"></div>
+        <div class="ci-roster" id="ciRoster"></div>
       </div>
       <div id="reader" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0"></div>
       <div class="found" id="ciFound">
@@ -1845,7 +1879,71 @@ function renderLast(){
       return `<div class="ritem"><span>${esc(s?s.name:u.sid)}</span>${a?stChip(a,u.rec):''}<span class="mono small">${u.rec&&u.rec.score!=null?u.rec.score:''}</span></div>`;}).join('');
 }
 function ciPick(id){openRecEditor(id,ciCur);}
+/* ---------- ค้นหาด้วยชื่อ/เลข + เลือกจากรายชื่อห้อง ---------- */
+let ciRoom=lsGet('ss_ci_room')||'';
+const ST_CLS={ok:'ok',late:'late',missing:'missing',excused:'excused'};
+function ciTargets(){const a=curAssign();return a?targetsOf(a):DB.students;}
+function ciNorm(t){return String(t||'').toLowerCase().replace(/^(เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|นางสาว|นาย|น\.ส\.)\s*/,'').replace(/\s+/g,'');}
+function ciMatches(q){
+  q=String(q||'').trim();if(!q)return [];
+  const L=ciTargets();const lc=q.toLowerCase();
+  if(/^\d+$/.test(q)){
+    const ex=L.filter(s=>String(s.id)===q);
+    const byNo=q.length<=2?L.filter(s=>String(s.no)===q&&(!ciRoom||s.cls===ciRoom)):[];
+    const pre=L.filter(s=>String(s.id).startsWith(q)&&!ex.includes(s));
+    return [...new Set(ex.concat(byNo,pre))].slice(0,8);
+  }
+  const m=q.match(/^(?:ม\.?\s*)?(\d+\/\d+)\s*(?:เลขที่)?\s*(\d+)$/);
+  if(m){const c=(q.startsWith('ม')?'ม.':'ม.')+m[1];return L.filter(s=>s.cls.replace(/\s/g,'')===c&&String(s.no)===m[2]).slice(0,8);}
+  const n=ciNorm(q);
+  const hit=L.filter(s=>ciNorm(s.name).includes(n)||String(s.name).toLowerCase().includes(lc));
+  hit.sort((x,y)=>(ciNorm(y.name).startsWith(n)-ciNorm(x.name).startsWith(n))||thCompare(x.cls,y.cls)||Number(x.no||0)-Number(y.no||0));
+  return hit.slice(0,8);
+}
+function stBadge(r,a){if(!r)return '<span class="st" style="background:var(--line)">ยังไม่ส่ง</span>';
+  const c={ok:'var(--ok-soft)',late:'var(--warn-soft)',missing:'var(--bad-soft)',excused:'var(--line)'}[r.st]||'var(--line)';
+  return `<span class="st" style="background:${c}">${ST_LABEL[r.st]}${r.score!=null&&r.st!=='missing'?' '+r.score:''}</span>`;}
+function ciSuggest(){
+  const box=document.getElementById('ciSug');const q=document.getElementById('ciId').value;
+  const M=ciMatches(q);const a=curAssign();
+  if(!q.trim()||!M.length){box.hidden=!q.trim()||/^\d{5,}$/.test(q.trim());if(!box.hidden)box.innerHTML='<div class="ci-hint" style="padding:10px 14px">ไม่พบชื่อนี้ในชิ้นงานนี้</div>';return;}
+  box.innerHTML=M.map((s,i)=>`<button type="button" class="${i===0?'on':''}" onmousedown="event.preventDefault()" onclick="ciTap('${esc(s.id)}')"><span class="no">${esc(s.cls)} #${esc(s.no||'-')}</span><span class="nm">${esc(s.name)}</span>${a?stBadge(recOf(s.id,a.id),a):''}</button>`).join('');
+  box.hidden=false;box.dataset.first=M[0].id;
+}
+function ciSugHide(){const b=document.getElementById('ciSug');if(b)b.hidden=true;}
+function ciKey(e){
+  if(e.key==='Escape'){ciSugHide();return;}
+  if(e.key!=='Enter')return;e.preventDefault();
+  const q=e.target.value.trim();const box=document.getElementById('ciSug');
+  if(/^\d{5,}$/.test(q)&&findStudent(q)){ciSugHide();ciFind();return;}
+  const M=ciMatches(q);if(M.length){ciTap(M[0].id);return;}
+  ciSugHide();ciFind();
+}
+function ciTap(id){
+  ciSugHide();const inp=document.getElementById('ciId');inp.value='';
+  if(!ciCur){toast('เลือกชิ้นงานก่อน');return;}
+  const a=curAssign();if(recOf(id,a.id)&&ciMode!=='ask'){ciPick(id);return;}
+  ciFind(id);
+}
+function renderCiRoster(){
+  const rb=document.getElementById('ciRooms'),el=document.getElementById('ciRoster');if(!rb||!el)return;
+  const a=curAssign();if(!a){rb.innerHTML='';el.innerHTML='';return;}
+  const T=ciTargets();const rooms=[...new Set(T.map(s=>s.cls).filter(Boolean))].sort(thCompare);
+  if(ciRoom&&!rooms.includes(ciRoom))ciRoom='';
+  const left=c=>T.filter(s=>s.cls===c&&!isDone(recOf(s.id,a.id))&&!((recOf(s.id,a.id)||{}).st==='excused')).length;
+  rb.innerHTML=rooms.map(c=>`<button type="button" class="${c===ciRoom?'on':''}" onclick="ciSetRoom('${esc(c)}')">${esc(c)}<small>ค้าง ${left(c)}</small></button>`).join('');
+  if(!ciRoom){el.innerHTML=rooms.length?'':'';return;}
+  const only=document.getElementById('ciOnlyLeft').checked;
+  let L=T.filter(s=>s.cls===ciRoom).sort((x,y)=>Number(x.no||0)-Number(y.no||0)||String(x.id).localeCompare(String(y.id)));
+  if(only)L=L.filter(s=>{const r=recOf(s.id,a.id);return !isDone(r)&&!(r&&r.st==='excused');});
+  el.innerHTML=L.length?L.map(s=>{const r=recOf(s.id,a.id);const st=r?ST_CLS[r.st]||'':'';
+    const sc=r?(r.st==='missing'?'ขาด':r.st==='excused'?'ยก':(r.score!=null?r.score:'✓')):'';
+    return `<button type="button" class="rs ${st}" onclick="ciTap('${esc(s.id)}')" title="${esc(s.name)}"><b>${esc(s.no||'-')}</b><span>${esc(firstName(s.name))}</span>${sc!==''?`<i>${esc(sc)}</i>`:''}</button>`;}).join('')
+    :'<div class="ci-hint">ส่งครบทุกคนแล้ว 🎉</div>';
+}
+function ciSetRoom(c){ciRoom=ciRoom===c?'':c;lsSet('ss_ci_room',ciRoom);renderCiRoster();}
 function renderCiRecent(){
+  try{renderCiRoster();}catch(e){}
   const el=document.getElementById('ciRecent');
   if(!ciCur){el.innerHTML=emptyBox('ยังไม่มีชิ้นงานให้ตรวจ','สร้างชิ้นงานที่หน้าชิ้นงานก่อน','📚');return;}
   const a=curAssign();if(!a){el.innerHTML='';return;}
