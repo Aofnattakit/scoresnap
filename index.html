@@ -432,6 +432,10 @@ body:not(.public) .p-only{display:none!important}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd0b0}
 .sync.saving::before{background:#ffd36b;animation:pulse 1s infinite}
 .sync.offline::before{background:#ff8a8a}
+.me-stamp{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted);margin:0 0 10px;padding:6px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);width:max-content;max-width:100%}
+.me-stamp::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.me-stamp.wait::before{background:#ffb84d;animation:pulse 1s infinite}
+.me-stamp.busy::before{background:var(--warn)}
 @keyframes pulse{50%{opacity:.3}}
 .login{max-width:440px;margin:8px auto 0;width:100%;text-align:center;display:flex;flex-direction:column;gap:14px}
 .login .big-ico{font-size:52px;line-height:1}
@@ -1128,15 +1132,32 @@ function save(){lsSet(LS,JSON.stringify(DB));refreshPill();}
 function apiUrl(){return lsGet('scoresnap_api')||API_URL_DEFAULT;}
 (function(){try{const q=new URLSearchParams(location.search);const a=q.get('api');if(a&&/\/exec$/.test(a)){lsSet('scoresnap_api',a);q.delete('api');
   history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}}catch(e){}})();
-async function run(fn,...args){
-  if(window.google&&google.script&&google.script.run)return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e instanceof Error?e:new Error(String(e&&e.message||e))))[fn](...args));
-  const u=apiUrl();if(!u){setTimeout(()=>openSetup('ยังไม่ได้เชื่อมต่อ Google Sheet วางลิงก์ API (ลงท้ายด้วย /exec) จากชีต เมนู 🔵 ScoreSnap > 2) ลิงก์และ QR'),50);throw new Error('ยังไม่ได้เชื่อมต่อ Google Sheet');}
+/* ช่วงที่ 0: ถ้าระบบ Google ยุ่ง (คนใช้พร้อมกันเยอะ) ลองใหม่เองอัตโนมัติ เว้นช่วงสุ่ม ไม่ให้ทุกเครื่องยิงพร้อมกัน */
+const READ_FN={apiStudent:1,apiPublic:1,apiProfile:1,apiGetAll:1,apiLogin:1,apiSheetUrl:1,apiTemplateUrl:1};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function isBusy(m){return /BUSY|too many|simultaneous|lock|timed? ?out|timeout|exceeded|rate limit|quota|unavailable|try again|internal error|server error|http (429|5\d\d)/i.test(String(m||''));}
+function friendly(m){return isBusy(m)||isNet(m)?'ตอนนี้มีคนใช้พร้อมกันเยอะ ลองอีกครั้งในอีกสักครู่':m;}
+async function callApi(u,fn,args){
   let r;
   try{r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),redirect:'follow'});}
   catch(e){throw new Error('NetworkError: '+(e&&e.message||e));}
   if(!r.ok)throw new Error('NetworkError: HTTP '+r.status);
-  let j;try{j=await r.json();}catch(e){throw new Error('ลิงก์ API ไม่ถูกต้อง ตรวจว่าเป็นลิงก์ /exec และตั้งสิทธิ์เป็น "ทุกคน"');}
+  let j;try{j=await r.json();}catch(e){const er=new Error('BUSY: ระบบตอบกลับไม่ครบ');er.badJson=true;throw er;}
   if(!j.ok)throw new Error(j.error);return j.result;
+}
+async function run(fn,...args){
+  if(window.google&&google.script&&google.script.run)return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e instanceof Error?e:new Error(String(e&&e.message||e))))[fn](...args));
+  const u=apiUrl();if(!u){setTimeout(()=>openSetup('ยังไม่ได้เชื่อมต่อ Google Sheet วางลิงก์ API (ลงท้ายด้วย /exec) จากชีต เมนู 🔵 ScoreSnap > 2) ลิงก์และ QR'),50);throw new Error('ยังไม่ได้เชื่อมต่อ Google Sheet');}
+  const tries=READ_FN[fn]?5:1;let last,allBad=true;
+  for(let i=0;i<tries;i++){
+    try{return await callApi(u,fn,args);}
+    catch(e){last=e;if(!e.badJson)allBad=false;const m=errMsg(e);
+      if(!(isBusy(m)||isNet(m))||i===tries-1||navigator.onLine===false)break;
+      if(i===1)toast('มีคนใช้พร้อมกันเยอะ กำลังลองใหม่อัตโนมัติ…');
+      await sleep(Math.min(8000,800*2**i)*(0.6+Math.random()*0.8));}
+  }
+  if(last&&last.badJson&&allBad&&fn==='apiLogin')throw new Error('BUSY: ระบบกำลังยุ่ง หรือลิงก์ API ไม่ถูกต้อง (ต้องเป็นลิงก์ /exec และตั้งสิทธิ์เป็น "ทุกคน")');
+  throw last;
 }
 function openSetup(msg){
   openModal({title:'เชื่อมต่อ Google Sheet',ok:'บันทึก',body:`<div class="loginbox"><p>${msg||'วางลิงก์ API (ลงท้ายด้วย /exec) จาก Google Sheet เมนู ScoreSnap > 2) ลิงก์และ QR'}</p>
@@ -1146,10 +1167,10 @@ function openSetup(msg){
 }
 function errMsg(e){return String(e&&e.message||e||'').replace(/^Exception:\s*/,'');}
 function isNet(m){return /network|http 0|connection|failed to fetch|load failed|timeout/i.test(m);}
-function setSync(st){const el=document.getElementById('sync');if(!el)return;el.className='sync '+(st||'');
-  el.textContent=st==='saving'?'กำลังบันทึก…':st==='offline'?`ออฟไลน์ · รอส่ง ${QUEUE.length}`:'บันทึกลงชีตแล้ว';}
+function setSync(st){const el=document.getElementById('sync');if(!el)return;el.className='sync '+(st==='busy'?'offline':(st||''));
+  el.textContent=st==='saving'?'กำลังบันทึก…':st==='offline'?`ออฟไลน์ · รอส่ง ${QUEUE.length}`:st==='busy'?`กำลังลองใหม่ · รอส่ง ${QUEUE.length}`:'บันทึกลงชีตแล้ว';}
 function op(name,payload){QUEUE.push({name,payload});lsSet(LS_Q,JSON.stringify(QUEUE));flush();}
-let flushing=false,retryT=null;
+let flushing=false,retryT=null,busyN=0;
 async function flush(){
   if(flushing||!TOKEN)return;
   if(!QUEUE.length){setSync('ok');return;}
@@ -1162,12 +1183,13 @@ async function flush(){
       name='bulkSetScores';payload={items};}
     try{
       const r=await run('apiOp',TOKEN,name,payload);
-      QUEUE.splice(0,n);lsSet(LS_Q,JSON.stringify(QUEUE));
+      QUEUE.splice(0,n);lsSet(LS_Q,JSON.stringify(QUEUE));busyN=0;
       if(r&&r.students&&!QUEUE.some(x=>/Student/.test(x.name))){DB.students=r.students.map(normStudent);save();if(curView==='students')renderStudents();if(curView==='qr')renderQR();}
     }catch(e){
       const m=errMsg(e);
       if(/AUTH/.test(m)){flushing=false;logout('รหัสผ่านถูกเปลี่ยน กรุณาเข้าสู่ระบบอีกครั้ง');return;}
-      if(isNet(m)){flushing=false;setSync('offline');clearTimeout(retryT);retryT=setTimeout(flush,8000);return;}
+      if(isNet(m)||isBusy(m)){flushing=false;setSync(navigator.onLine===false?'offline':'busy');busyN++;clearTimeout(retryT);
+        retryT=setTimeout(flush,Math.min(30000,4000*busyN)*(0.7+Math.random()*0.6));return;}
       QUEUE.shift();lsSet(LS_Q,JSON.stringify(QUEUE));toast('บันทึกไม่สำเร็จ: '+m);
     }
   }
@@ -1417,7 +1439,13 @@ function headerBtn(){if(TOKEN)switchMode();else if(STU)showView('me');else openL
 /* ---------- public front page ---------- */
 let PUB=null,PUBCLS='__all';
 const LS_S='scoresnap_student_v1';
-let STU=null;try{const v=JSON.parse(lsGet(LS_S)||'null');if(v&&v.id)STU={id:v.id,pin:v.pin,data:null};}catch(e){}
+const LS_ME='scoresnap_me_v1',LS_PUB='scoresnap_pub_v1';
+let STU=null;try{const v=JSON.parse(lsGet(LS_S)||'null');if(v&&v.id){STU={id:v.id,pin:v.pin,data:null,t:0,fresh:false};
+  const c=JSON.parse(lsGet(LS_ME)||'null');if(c&&c.id===v.id&&c.data){STU.data=c.data;STU.t=c.t||0;}}}catch(e){}
+function saveMe(){if(STU&&STU.data){STU.t=Date.now();STU.fresh=true;STU.err=false;lsSet(LS_ME,JSON.stringify({id:STU.id,t:STU.t,data:STU.data}));}}
+function hhmm(t){const d=new Date(t);const td=new Date();const sameDay=d.toDateString()===td.toDateString();
+  return (sameDay?'':d.getDate()+'/'+(d.getMonth()+1)+' ')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' น.';}
+let meRetryT=null,meRetryN=0,meLoading=false;
 function firstName(n){return String(n||'').replace(/^(เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|นางสาว|นาย|น\.ส\.)\s*/,'').split(/\s+/)[0];}
 function updateStuBtns(){
   const b=document.getElementById('modeBtn');if(!b)return;
@@ -1434,20 +1462,30 @@ async function stuLogin(){
   b.disabled=true;b.textContent='กำลังตรวจสอบ…';err.textContent='';
   try{
     const r=await run('apiStudent',id,pin);
-    STU={id,pin,data:r.data};lsSet(LS_S,JSON.stringify({id,pin}));
+    STU={id,pin,data:r.data};lsSet(LS_S,JSON.stringify({id,pin}));saveMe();
     closeModal();updateStuBtns();showView('me');toast('สวัสดี '+firstName(r.data.students[0].name));
-  }catch(e){err.textContent=isNet(errMsg(e))?'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองอีกครั้ง':errMsg(e);}
+  }catch(e){const m=errMsg(e);err.textContent=navigator.onLine===false?'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองอีกครั้ง':friendly(m);}
   b.disabled=false;b.textContent='เข้าสู่ระบบ';
 }
 async function refreshMe(silent){
   if(!STU)return;
-  try{const r=await run('apiStudent',STU.id,STU.pin);STU.data=r.data;updateStuBtns();if(curView==='me')renderMe();if(!silent)toast('อัปเดตข้อมูลล่าสุดแล้ว');}
-  catch(e){const m=errMsg(e);if(isNet(m)){if(!silent)toast('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง');}else{stuLogout();toast('กรุณาเข้าสู่ระบบใหม่: '+m);}}
+  if(meLoading)return;meLoading=true;clearTimeout(meRetryT);
+  try{const r=await run('apiStudent',STU.id,STU.pin);if(!STU)return;STU.data=r.data;saveMe();meRetryN=0;updateStuBtns();if(curView==='me')renderMe();if(!silent)toast('อัปเดตข้อมูลล่าสุดแล้ว');}
+  catch(e){const m=errMsg(e);
+    if(/ไม่พบเลขประจำตัว|PIN ไม่ถูกต้อง|ยังไม่มี PIN|ใส่รหัสผิดหลายครั้ง/.test(m)){stuLogout();toast('กรุณาเข้าสู่ระบบใหม่: '+m);return;}
+    if(!STU)return;STU.err=true;
+    if(meRetryN<6&&navigator.onLine!==false){meRetryN++;meRetryT=setTimeout(()=>refreshMe(true),(15000+Math.random()*20000)*meRetryN);}
+    if(curView==='me')setTimeout(renderMe,0);
+    if(!silent)toast(navigator.onLine===false?'ไม่มีอินเทอร์เน็ต แสดงข้อมูลที่จำไว้':friendly(m));}
+  finally{meLoading=false;}
 }
-function stuLogout(){STU=null;lsSet(LS_S,null);updateStuBtns();showView('home');}
+function stuLogout(){STU=null;lsSet(LS_S,null);lsSet(LS_ME,null);clearTimeout(meRetryT);updateStuBtns();showView('home');}
 function renderMe(){
   const card=document.getElementById('meCard');
-  if(!STU||!STU.data){card.innerHTML='<div class="panel loading"><span class="spin"></span>กำลังโหลดข้อมูลของฉัน</div>';refreshMe(true);return;}
+  if(!STU||!STU.data){
+    if(STU&&STU.err&&!meLoading){card.innerHTML=emptyBox('ตอนนี้มีคนใช้พร้อมกันเยอะ','ระบบจะลองโหลดใหม่ให้เองอัตโนมัติ หรือกด "โหลดใหม่" ด้านล่าง','⏳');return;}
+    card.innerHTML='<div class="panel loading"><span class="spin"></span>กำลังโหลดข้อมูลของฉัน</div>';refreshMe(true);return;}
+  const stamp=STU.fresh&&!STU.err?'':STU.err?`<div class="me-stamp busy">ข้อมูลเมื่อ ${hhmm(STU.t)} · ระบบยุ่ง กำลังลองใหม่</div>`:`<div class="me-stamp wait">ข้อมูลเมื่อ ${hhmm(STU.t)} · กำลังอัปเดต…</div>`;
   const saved=DB,keep=window.__cs;DB=normDB(STU.data);
   const subs=(STU.data.subjects||[]).length?DB.subjects:[];
   if(!subs.length){DB=saved;card.innerHTML=emptyBox('ยังไม่มีรายวิชา','ครูยังไม่ได้เพิ่มห้องของเธอในรายวิชาใด','📚');return;}
@@ -1457,13 +1495,14 @@ function renderMe(){
       return `<button class="me-tab ${x.id===ME_S?'on':''}" data-ms="${esc(x.id)}"><span>${esc(subjLabel(x))}</span><b>${g.total}<small>/${g.wsum}</small> · เกรด ${esc(g.grade)}</b></button>`;}).join('')}</div>`:
       `<div class="me-one">📘 ${esc(subjLabel(subs[0]))}${subs[0].term?` · ภาค ${esc(subs[0].term)}`:''}</div>`;
     window.__cs=ME_S;
-    card.innerHTML=tabs+renderDash(stu,{greeting:true});}
+    card.innerHTML=stamp+tabs+renderDash(stu,{greeting:true});}
   finally{DB=saved;window.__cs=keep;}
   card.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{ME_S=b.dataset.ms;renderMe();});
 }
 async function loadPublic(){
+  if(!PUB){try{const c=JSON.parse(lsGet(LS_PUB)||'null');if(c&&c.subjects){PUBALL=c;pickPub();if(c.profile)setProfile(c.profile);}}catch(e){}}
   if(PUB)renderPublic();
-  try{const r=await run('apiPublic');PUBALL=r;pickPub();setProfile(r.profile);if(isPublic())renderPublic();}
+  try{const r=await run('apiPublic');PUBALL=r;lsSet(LS_PUB,JSON.stringify(r));pickPub();setProfile(r.profile);if(isPublic())renderPublic();}
   catch(e){const pe=document.getElementById('pubDue');if(!PUB&&pe)pe.innerHTML=emptyBox('โหลดข้อมูลไม่ได้','ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า','📡');}
 }
 function dueInfo(d){
@@ -2441,7 +2480,7 @@ async function doLogin(){
     TOKEN=r.token;lsSet(LS_T,TOKEN);setProfile(r.profile);applyData(r.data);
     closeModal();setSync('ok');setPublic(false);showView('home');flush();
     toast('ยินดีต้อนรับ '+r.profile.name);
-  }catch(e){err.textContent=isNet(errMsg(e))?'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองอีกครั้ง':errMsg(e);}
+  }catch(e){const m=errMsg(e);err.textContent=navigator.onLine===false?'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองอีกครั้ง':friendly(m);}
   b.disabled=false;b.textContent='เข้าสู่ระบบ';
 }
 function logout(msg){
