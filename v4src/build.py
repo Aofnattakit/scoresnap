@@ -25,12 +25,10 @@ rep("const API_URL_DEFAULT='" + old_api + "'", "const API_URL_DEFAULT=''")
 for a in ['lib/xlsx.full.min.js', 'lib/qrcode.min.js', 'lib/html5-qrcode.min.js', 'lib/jspdf.umd.min.js']:
     rep('src="' + a + '"', 'src="../' + a + '"')
 rep('<script src="../lib/jspdf.umd.min.js"></script>', '<script src="../lib/jspdf.umd.min.js"></script>\n<script src="../lib/supabase.js"></script>')
-rep('<link rel="manifest" href="manifest.json">\n', '')
+# manifest + service worker ของ v4 อยู่ในโฟลเดอร์ v4 เอง
 rep('href="icons/icon-192.png"', 'href="../icons/icon-192.png"')
 rep('href="icons/icon-180.png"', 'href="../icons/icon-180.png"')
-i = s.index("<script>\n/* แอปบนมือถือ (PWA)")
-j = s.index('</script>', i) + len('</script>')
-s = s[:i] + s[j:]
+assert "register('sw.js')" in s
 
 # 3) แทนส่วนเริ่มทำงาน (boot) ด้วยตัวเชื่อม Supabase
 rep('function logout(msg){', 'function logoutV3(msg){')
@@ -110,5 +108,7 @@ s = s.replace('</style>', '''.gbtn{display:inline-flex;align-items:center;gap:10
 .v4tag{font-size:.7rem;background:#ffb36b;color:#0f2648;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:middle}
 </style>''', 1)
 os.makedirs(os.path.join(ROOT, 'v4'), exist_ok=True)
+import shutil
+for f in ['manifest.json', 'sw.js']: shutil.copy(os.path.join(ROOT, 'v4src', f), os.path.join(ROOT, 'v4', f))
 open(os.path.join(ROOT, 'v4', 'index.html'), 'w', encoding='utf-8').write(s)
 print('built v4/index.html', len(s))

@@ -6,6 +6,7 @@
 <title>ScoreSnap 4 · สแกนปุ๊บ คะแนนปั๊บ</title>
 <meta name="description" content="ระบบตรวจงานและเก็บคะแนนนักเรียน By KruNattakit">
 <meta name="theme-color" content="#0f2648">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2968,6 +2969,9 @@ async function bootV4(){
 bootV4();
 
 </script>
-
+<script>
+/* แอปบนมือถือ (PWA): เปิดได้แม้ไม่มีเน็ต · ScoreSnap 3.0.0 */
+if('serviceWorker' in navigator&&window.isSecureContext&&!/^(file|blob|data):/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
 </body>
 </html>
