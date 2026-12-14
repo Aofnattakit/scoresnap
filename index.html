@@ -1133,12 +1133,13 @@ function apiUrl(){return lsGet('scoresnap_api')||API_URL_DEFAULT;}
 (function(){try{const q=new URLSearchParams(location.search);const a=q.get('api');if(a&&/\/exec$/.test(a)){lsSet('scoresnap_api',a);q.delete('api');
   history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}}catch(e){}})();
 /* ช่วงที่ 0: ถ้าระบบ Google ยุ่ง (คนใช้พร้อมกันเยอะ) ลองใหม่เองอัตโนมัติ เว้นช่วงสุ่ม ไม่ให้ทุกเครื่องยิงพร้อมกัน */
+let warmAt=0;
 const READ_FN={apiStudent:1,apiPublic:1,apiProfile:1,apiGetAll:1,apiLogin:1,apiSheetUrl:1,apiTemplateUrl:1};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function isBusy(m){return /BUSY|too many|simultaneous|lock|timed? ?out|timeout|exceeded|rate limit|quota|unavailable|try again|internal error|server error|http (429|5\d\d)/i.test(String(m||''));}
 function friendly(m){return isBusy(m)||isNet(m)?'ตอนนี้มีคนใช้พร้อมกันเยอะ ลองอีกครั้งในอีกสักครู่':m;}
 async function callApi(u,fn,args){
-  let r;
+  let r;warmAt=Date.now();
   try{r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),redirect:'follow'});}
   catch(e){throw new Error('NetworkError: '+(e&&e.message||e));}
   if(!r.ok)throw new Error('NetworkError: HTTP '+r.status);
@@ -2449,8 +2450,11 @@ async function wipeAll(){
 
 /* ============ LOGIN ============ */
 let LOGIN_ROLE='student';
+/* ปลุกระบบ Google ไว้ก่อน ระหว่างที่พิมพ์รหัส (ครั้งละไม่เกิน 1 ครั้ง/2 นาที) */
+function warmUp(){if(Date.now()-warmAt<120000||navigator.onLine===false||!apiUrl())return;warmAt=Date.now();
+  const u=apiUrl();fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'apiProfile',args:[]}),redirect:'follow'}).catch(()=>{});}
 function openLogin(role){
-  LOGIN_ROLE=role||LOGIN_ROLE;
+  LOGIN_ROLE=role||LOGIN_ROLE;warmUp();
   openModal({title:'เข้าสู่ระบบ',ok:'เข้าสู่ระบบ',body:`<div class="loginbox">
     <div class="roles"><button type="button" data-role="student">🎒 นักเรียน</button><button type="button" data-role="teacher">👩‍🏫 ครู</button></div>
     <div id="roleBody"></div></div>`,
