@@ -179,13 +179,28 @@ async function googleLogin(){
   catch(e){if(err)err.textContent='เข้าสู่ระบบไม่สำเร็จ: '+errMsg(e);}
 }
 async function teacherStart(){   // หลังกลับมาจาก Google
-  const me=ck(await sbc().rpc('cr_me'));
-  if(!me){const u=await sbUser();await sbc().auth.signOut();ME=null;
-    setTimeout(()=>openModal({title:'ยังไม่ได้รับเชิญ',ok:'ตกลง',body:`<p>บัญชี <b>${esc(u&&u.email||'')}</b> ยังไม่ได้รับเชิญให้ใช้ ScoreSnap</p><p class="small muted">ขอให้หัวหน้ากลุ่มสาระเพิ่มอีเมลนี้ในหน้าตั้งค่า › ครูในหมวด แล้วกดเข้าสู่ระบบอีกครั้ง</p>`,onOk:()=>true}),300);
-    return false;}
-  ME=me;TOKEN='sb';lsSet(LS_T,TOKEN);return true;
+  const st=ck(await sbc().rpc('cr_my_status'));
+  if(st&&st.teacher){ME=st.teacher;TOKEN='sb';lsSet(LS_T,TOKEN);
+    if(isAdmin())setTimeout(checkRequests,1500);return true;}
+  ME=null;setTimeout(()=>accessModal(st||{}),300);return false;
 }
-
+function accessModal(st){
+  const em=esc(st.email||'');
+  const sw=`<p class="small"><a href="#" onclick="switchAccount();return false">ใช้บัญชี Google อื่น</a></p>`;
+  if(st.request==='pending')return openModal({title:'⏳ รออนุมัติ',ok:'เช็กอีกครั้ง',cancel:'ปิด',
+    body:`<p>ส่งคำขอของ <b>${em}</b> แล้ว รอหัวหน้ากลุ่มสาระกดอนุมัติ</p><p class="small muted">ได้รับอนุมัติแล้ว กด "เช็กอีกครั้ง" หรือเปิดหน้านี้ใหม่ได้เลย</p>${sw}`,
+    onOk:()=>{recheck();}});
+  if(st.request==='rejected')return openModal({title:'คำขอไม่ได้รับอนุมัติ',ok:'ขออีกครั้ง',cancel:'ปิด',
+    body:`<p>คำขอของ <b>${em}</b> ยังไม่ได้รับอนุมัติ</p><p class="small muted">ติดต่อหัวหน้ากลุ่มสาระ หรือกดขออีกครั้ง</p>${sw}`,onOk:()=>{askAccess();}});
+  openModal({title:'👋 ขอเข้าใช้ ScoreSnap',ok:'ขอเข้าใช้',cancel:'ปิด',
+    body:`<p>บัญชี <b>${em}</b> ยังไม่มีสิทธิ์ครูในระบบ</p><p>กด <b>ขอเข้าใช้</b> แล้วรอหัวหน้ากลุ่มสาระกดอนุมัติ (ไม่ต้องกรอกอะไรเพิ่ม)</p>${sw}`,onOk:()=>{askAccess();}});
+}
+async function askAccess(){try{ck(await sbc().rpc('cr_request_access'));accessModal({request:'pending',email:(await sbUser()||{}).email});}
+  catch(e){toast('ส่งคำขอไม่สำเร็จ: '+errMsg(e));}}
+async function recheck(){try{if(await teacherStart()){toast('ได้รับอนุมัติแล้ว ยินดีต้อนรับครับ 🎉');setTimeout(()=>location.reload(),900);}}catch(e){toast(errMsg(e));}}
+async function switchAccount(){closeModal();try{await sbc().auth.signOut();}catch(e){}googleLogin();}
+async function checkRequests(){try{const R=ck(await sbc().from('cr_requests').select('user_id').eq('status','pending'));
+  if(R&&R.length)toast(`มีครูขอเข้าใช้ ${R.length} คน · ไปที่ ตั้งค่า › ครูในหมวด เพื่ออนุมัติ`);}catch(e){}}
 function logout(msg){try{sbc().auth.signOut();}catch(e){}ME=null;logoutV3(msg);}
 
 /* ---------- ตั้งค่า (รุ่น 4) ---------- */
@@ -205,7 +220,9 @@ async function saveAccount(){
 async function renderTeachers(){
   const box=document.getElementById('tList');if(!box)return;
   try{const db=sbc();const T=ck(await db.from('cr_teachers').select('*').order('created_at'));const I=ck(await db.from('cr_invites').select('*').order('created_at'));
-    box.innerHTML=T.map(t=>`<div class="trow"><div><b>${esc(t.name||t.email)}</b>${t.is_admin?' <span class="pill">แอดมิน</span>':''}${t.active?'':' <span class="pill off">ปิดใช้</span>'}<br><span class="small muted">${esc(t.email)}</span></div>
+    const R=ck(await db.from('cr_requests').select('*').order('created_at'));
+    box.innerHTML=R.map(r=>`<div class="trow req${r.status==='rejected'?' rej':''}"><div><b>${esc(r.name||r.email)}</b> <span class="pill ${r.status==='pending'?'wait':'off'}">${r.status==='pending'?'ขอเข้าใช้':'ปฏิเสธแล้ว'}</span><br><span class="small muted">${esc(r.email)} · ${esc(String(r.created_at).slice(0,16).replace('T',' '))}</span></div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" onclick="approveReq('${r.user_id}')">อนุมัติ</button>${r.status==='pending'?`<button class="btn quiet sm" onclick="rejectReq('${r.user_id}')">ปฏิเสธ</button>`:''}</div></div>`).join('')+T.map(t=>`<div class="trow"><div><b>${esc(t.name||t.email)}</b>${t.is_admin?' <span class="pill">แอดมิน</span>':''}${t.active?'':' <span class="pill off">ปิดใช้</span>'}<br><span class="small muted">${esc(t.email)}</span></div>
       ${t.id===ME.id?'':`<button class="btn quiet sm" onclick="toggleTeacher('${t.id}',${!t.active})">${t.active?'ปิดใช้':'เปิดใช้'}</button>`}</div>`).join('')+
       I.map(i=>`<div class="trow"><div><b>${esc(i.email)}</b> <span class="pill wait">รอเข้าระบบครั้งแรก</span></div><button class="btn quiet sm" onclick="uninvite('${esc(i.email)}')">ยกเลิก</button></div>`).join('');}
   catch(e){box.textContent='โหลดรายชื่อครูไม่ได้: '+errMsg(e);}
@@ -217,7 +234,7 @@ const INVITE_MSG=()=>`สวัสดีครับ ขอชวนลองใ
 ✅ ข้อมูลของแต่ละครูแยกกัน คนอื่นมองไม่เห็น
 
 👉 เปิด https://aofnattakit.github.io/scoresnap/v4/
-กด "เข้าสู่ระบบ" › ครู › เข้าสู่ระบบด้วย Google (ใช้อีเมลที่แจ้งไว้)
+กด "เข้าสู่ระบบ" › ครู › เข้าสู่ระบบด้วย Google › กด "ขอเข้าใช้" แล้วรอผมกดอนุมัติ (ไม่นาน)
 ถ้าขึ้นว่า Google ยังไม่ได้ตรวจแอป ให้กด ขั้นสูง › ไปที่ BJ1 Smart Classroom ได้เลยครับ 🙏`;
 async function copyInvite(){const m=INVITE_MSG();try{await navigator.clipboard.writeText(m);}catch(e){const t=document.createElement('textarea');t.value=m;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e2){}t.remove();}toast('คัดลอกข้อความชวนแล้ว · ไปวางใน LINE ได้เลย');}
 function lineInvite(){window.open('https://line.me/R/share?text='+encodeURIComponent(INVITE_MSG()),'_blank','noopener');}
@@ -227,6 +244,8 @@ async function inviteTeacher(){
   try{ck(await sbc().from('cr_invites').upsert({email:e,invited_by:ME.id}));el.value='';toast('เชิญ '+e+' แล้ว · ให้ครูท่านนั้นเปิด ScoreSnap แล้วกดเข้าสู่ระบบด้วย Google');renderTeachers();}
   catch(x){toast('เชิญไม่สำเร็จ: '+errMsg(x));}
 }
+async function approveReq(id){try{const t=ck(await sbc().rpc('cr_approve',{p_user:id}));toast('อนุมัติ '+(t&&(t.name||t.email)||'')+' แล้ว · ครูท่านนั้นเข้าใช้ได้ทันที');renderTeachers();}catch(e){toast('อนุมัติไม่สำเร็จ: '+errMsg(e));}}
+async function rejectReq(id){if(!await ask('ปฏิเสธคำขอ','ครูท่านนี้จะยังเข้าใช้ไม่ได้ (ขอใหม่ได้)','ปฏิเสธ',true))return;try{ck(await sbc().rpc('cr_reject',{p_user:id}));renderTeachers();}catch(e){toast(errMsg(e));}}
 async function uninvite(e){try{ck(await sbc().from('cr_invites').delete().eq('email',e));renderTeachers();}catch(x){toast(errMsg(x));}}
 async function toggleTeacher(id,on){try{ck(await sbc().from('cr_teachers').update({active:on}).eq('id',id));renderTeachers();}catch(x){toast(errMsg(x));}}
 

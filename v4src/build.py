@@ -51,7 +51,7 @@ s = s[:i] + '''  <div class="panel stack">
   </div>
   <div class="panel stack" id="adminPanel" hidden>
     <div class="ptitle"><span class="ico">👥</span><div><h2>ครูในหมวด (แอดมิน)</h2>
-    <p class="small muted">เชิญครูด้วยอีเมล Google แล้วให้ครูท่านนั้นเปิด ScoreSnap กดเข้าสู่ระบบด้วย Google · ครูแต่ละท่านเห็นเฉพาะวิชาของตัวเอง</p></div></div>
+    <p class="small muted">ครูท่านใหม่เปิด ScoreSnap › เข้าสู่ระบบด้วย Google › กด "ขอเข้าใช้" แล้วคำขอจะมาขึ้นที่นี่ให้กดอนุมัติ · หรือเชิญล่วงหน้าด้วยอีเมลก็ได้ · ครูแต่ละท่านเห็นเฉพาะวิชาของตัวเอง</p></div></div>
     <div class="row"><div class="col grow"><label for="tEmail">อีเมลครูที่จะเชิญ</label><input id="tEmail" type="email" placeholder="name@gmail.com"></div>
       <button class="btn" onclick="inviteTeacher()">เชิญ</button></div>
     <div class="row"><span class="small muted">เชิญแล้วส่งข้อความชวนให้ครูท่านนั้น:</span>
@@ -107,6 +107,7 @@ s = s.replace('<title>ScoreSnap', '<title>ScoreSnap 4', 1)
 # 6) หน้าตาเพิ่มเติม
 s = s.replace('</style>', '''.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600;padding:10px 18px;width:100%;justify-content:center}
 .tlist{display:flex;flex-direction:column;gap:8px}.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.trow.req{border-color:var(--warn);background:var(--warn-soft)}.trow.rej{opacity:.6}
 .pill{font-size:.72rem;background:var(--accent-soft);color:var(--accent);padding:1px 8px;border-radius:99px}.pill.off{background:var(--bad-soft);color:var(--bad)}.pill.wait{background:var(--warn-soft);color:var(--warn)}
 .v4tag{font-size:.7rem;background:#ffb36b;color:#0f2648;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:middle}
 </style>''', 1)
