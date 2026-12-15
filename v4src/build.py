@@ -32,6 +32,7 @@ assert "register('sw.js')" in s
 
 # 3) แทนส่วนเริ่มทำงาน (boot) ด้วยตัวเชื่อม Supabase
 rep('function logout(msg){', 'function logoutV3(msg){')
+rep("if(/AUTH/.test(m))logout();else{setSync", "if(/AUTH/.test(m))logout('กรุณาเข้าสู่ระบบอีกครั้ง');else{setSync")
 i = s.index('(async function boot(){')
 j = s.index('})();', i) + len('})();')
 s = s[:i] + core + s[j:]

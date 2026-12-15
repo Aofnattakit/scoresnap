@@ -63,6 +63,13 @@ async function run(fn,...args){
 }
 function isNet(m){return /network|http 0|connection|failed to fetch|load failed|timeout|fetch/i.test(m);}
 async function runOnce(fn,a){
+  try{return await runOnce0(fn,a);}
+  catch(e){ // บัตรผ่านหมดอายุ (ทุก ~1 ชม.) → ต่ออายุเงียบ ๆ แล้วลองใหม่ ไม่เด้งออก
+    if(errMsg(e)!=='AUTH'||window.__SB_TEST)throw e;
+    let ok=false;try{const r=await sbc().auth.refreshSession();ok=!!(r&&r.data&&r.data.session);}catch(e2){}
+    if(!ok)throw e;return await runOnce0(fn,a);}
+}
+async function runOnce0(fn,a){
   const db=sbc();
   switch(fn){
     case 'apiProfile':return profOf(ME);
@@ -201,7 +208,8 @@ async function recheck(){try{if(await teacherStart()){toast('ได้รับ�
 async function switchAccount(){closeModal();try{await sbc().auth.signOut();}catch(e){}googleLogin();}
 async function checkRequests(){try{const R=ck(await sbc().from('cr_requests').select('user_id').eq('status','pending'));
   if(R&&R.length)toast(`มีครูขอเข้าใช้ ${R.length} คน · ไปที่ ตั้งค่า › ครูในหมวด เพื่ออนุมัติ`);}catch(e){}}
-function logout(msg){try{sbc().auth.signOut();}catch(e){}ME=null;logoutV3(msg);}
+// ออกจากระบบจริง (ลบการจำบัญชี) เฉพาะเมื่อครูกดปุ่มเอง; กรณีอัตโนมัติแค่กลับหน้าแรก ไม่ลบ
+function logout(msg){if(!msg){try{sbc().auth.signOut();}catch(e){}}ME=null;logoutV3(msg);}
 
 /* ---------- ตั้งค่า (รุ่น 4) ---------- */
 function renderAccount(){
@@ -322,24 +330,27 @@ async function importData(d,say){
 
 /* ---------- เริ่มทำงาน ---------- */
 async function bootV4(){
-  if(APP_MODE!=='student'){
-    let u=null;try{u=await sbUser();}catch(e){}
-    if(u){try{if(!await teacherStart()){TOKEN='';lsSet(LS_T,null);}}catch(e){if(!isNet(errMsg(e))){TOKEN='';lsSet(LS_T,null);}}}
-    else if(TOKEN&&!window.__SB_TEST){TOKEN='';lsSet(LS_T,null);}
-  }
-  if(APP_MODE==='student'||!TOKEN){
-    setPublic(true);showView('home');
-    updateStuBtns();if(STU)refreshMe(true);
-    if(APP_MODE==='student'){if(STU)showView('me');else setTimeout(()=>openLogin('student'),500);}
-    return;
-  }
-  try{const c=lsGet(LS);if(c){DB=normDB(JSON.parse(c));}}catch(e){}
-  setPublic(false);showView('home');setSync('saving');
-  try{
-    if(QUEUE.length)await flush();
-    const r=await run('apiGetAll',TOKEN);setProfile(r.profile);
-    if(!QUEUE.length){applyData(r.data);showView(curView);}
-    setSync(QUEUE.length?'offline':'ok');
-  }catch(e){const m=errMsg(e);if(/AUTH/.test(m))logout('กรุณาเข้าสู่ระบบอีกครั้ง');else{setSync('offline');toast('เชื่อมต่อไม่ได้ ใช้ข้อมูลล่าสุดในเครื่อง');}}
+  const student=APP_MODE==='student';
+  // เปิดหน้าครูทันทีจากข้อมูลที่จำไว้ ถ้าเคยเข้าระบบในเครื่องนี้ (ไม่ต้องรอเน็ต/ไม่ต้องกดเข้าสู่ระบบซ้ำ)
+  const hadSession=!student&&TOKEN==='sb'&&!!lsGet('ssv4_auth')||(!!window.__SB_TEST&&TOKEN==='sb');
+  if(hadSession){try{const c=lsGet(LS);if(c)DB=normDB(JSON.parse(c));}catch(e){}setPublic(false);showView('home');setSync('saving');}
+  let u=null;
+  if(!student){try{u=await sbUser();}catch(e){}}
+  if(!student&&u){
+    try{
+      if(QUEUE.length){TOKEN='sb';await flush();}
+      const r=await loadMine();                 // ครั้งเดียวได้ทั้งสิทธิ์ครูและข้อมูล
+      TOKEN='sb';lsSet(LS_T,TOKEN);setProfile(r.profile);setPublic(false);
+      if(!QUEUE.length){applyData(r.data);}
+      showView(hadSession?curView:'home');setSync(QUEUE.length?'offline':'ok');
+      if(isAdmin())setTimeout(checkRequests,1500);
+      return;
+    }catch(e){const m=errMsg(e);
+      if(isNet(m)||isBusy(m)){if(hadSession){setSync('offline');toast('เชื่อมต่อไม่ได้ ใช้ข้อมูลล่าสุดในเครื่อง');return;}}
+      else{TOKEN='';lsSet(LS_T,null);try{await teacherStart();}catch(e2){}}
+    }
+  }else if(!student&&!u&&TOKEN){TOKEN='';lsSet(LS_T,null);lsSet(LS,null);DB=normDB(null);}
+  setPublic(true);showView('home');updateStuBtns();if(STU)refreshMe(true);
+  if(student){if(STU)showView('me');else setTimeout(()=>openLogin('student'),500);}
 }
 bootV4().then(()=>{if(/invite/.test(location.hash)&&TOKEN==='sb'){showView('settings');setTimeout(()=>{const p=document.getElementById('adminPanel');if(p&&!p.hidden){p.scrollIntoView({behavior:'smooth',block:'start'});const e=document.getElementById('tEmail');e&&e.focus();}},400);}});
