@@ -141,8 +141,16 @@ rep('  <h2 class="sec-title t-only">เมนูหลัก</h2>', '''  <div cl
     <div class="row" style="gap:6px"><button class="btn sm" onclick="pgCopy()">⧉ คัดลอก</button><button class="btn sm" style="background:#06c755;border-color:#06c755;color:#fff" onclick="pgLine()">💬 LINE</button><button class="btn quiet sm" onclick="pgQR()">▦ QR</button><button class="btn quiet sm" onclick="pgEditOpen()">✏️ แก้</button></div></div>
   <h2 class="sec-title t-only">เมนูหลัก</h2>''')
 
+rep("    card.innerHTML=stamp+tabs+renderDash(stu,{greeting:true});}", "    ME_NAME=stu.name||'';card.innerHTML=meQrBtn()+stamp+tabs+renderDash(stu,{greeting:true});}")
+
 # 6) หน้าตาเพิ่มเติม
-s = s.replace('</style>', '''.pgbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin:4px 0 14px}.pgbar .ico{font-size:24px}.pgbar .grow{flex:1;min-width:160px;word-break:break-all}
+s = s.replace('</style>', '''.meqr-btn{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;margin:0 0 12px;border-radius:16px;border:2px dashed var(--accent,#0b6b64);background:color-mix(in srgb,var(--accent,#0b6b64) 8%,var(--surface));color:inherit;font:inherit;text-align:left;cursor:pointer}
+.meqr-btn .i{font-size:28px}.meqr-btn b{display:block;font-size:16px}
+.meqr{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.meqr #meQrBox img,.meqr #meQrBox canvas{width:min(78vw,52vh,380px)!important;height:auto!important;image-rendering:pixelated}
+.meqr h2{margin:0;font-size:22px}.meqr .id{font-family:var(--f-mono,monospace);font-size:26px;font-weight:700;letter-spacing:.1em}
+.meqr .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:#eee;font-size:22px;cursor:pointer}
+.pgbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin:4px 0 14px}.pgbar .ico{font-size:24px}.pgbar .grow{flex:1;min-width:160px;word-break:break-all}
 .pgshare{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--accent,#0b6b64) 8%,var(--surface));border:1px solid var(--line)}
 .pgprev{font-family:Kanit,'IBM Plex Sans Thai',sans-serif;font-weight:700;font-size:22px;line-height:1.15;color:var(--ink,#0f3b2a)}.pgprev span{color:#e0a200}
 .pglink{font-weight:700;word-break:break-all;font-size:15px}

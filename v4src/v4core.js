@@ -236,6 +236,21 @@ async function renderTeachers(){
       I.map(i=>`<div class="trow"><div><b>${esc(i.email)}</b> <span class="pill wait">รอเข้าระบบครั้งแรก</span></div><button class="btn quiet sm" onclick="uninvite('${esc(i.email)}')">ยกเลิก</button></div>`).join('');}
   catch(e){box.textContent='โหลดรายชื่อครูไม่ได้: '+errMsg(e);}
 }
+/* ---------- นักเรียน: QR ของฉัน (ลืมบัตร ยื่นมือถือให้ครูสแกนแทนได้) ---------- */
+let ME_NAME='',meWake=null;
+function meQrBtn(){return STU?`<button class="meqr-btn" onclick="meQR()"><span class="i">▦</span><span><b>แสดง QR ของฉัน</b><span class="small muted">ลืมบัตร? เปิดอันนี้ให้ครูสแกนส่งงานแทนได้เลย</span></span></button>`:'';}
+async function meQR(){
+  if(!STU)return;const d=document.createElement('div');d.className='meqr';d.id='meQr';
+  d.innerHTML=`<button class="x" aria-label="ปิด" onclick="meQRClose()">✕</button><h2>${esc(ME_NAME||'QR ของฉัน')}</h2><div id="meQrBox"></div><div class="id">${esc(STU.id)}</div><p class="small" style="color:#555;max-width:320px">ยื่นหน้าจอให้ครูสแกนได้เลย · ถ้าสแกนไม่ติด ลองเพิ่มความสว่างหน้าจอ</p>`;
+  document.body.appendChild(d);
+  try{new QRCode(document.getElementById('meQrBox'),{text:String(STU.id),width:360,height:360,correctLevel:QRCode.CorrectLevel.M});}catch(e){document.getElementById('meQrBox').textContent='สร้าง QR ไม่ได้';}
+  try{if(navigator.wakeLock)meWake=await navigator.wakeLock.request('screen');}catch(e){}
+  history.pushState({meqr:1},'');
+}
+function meQRClose(fromPop){const d=document.getElementById('meQr');if(!d)return;d.remove();try{meWake&&meWake.release();}catch(e){}meWake=null;if(!fromPop&&history.state&&history.state.meqr)history.back();}
+addEventListener('popstate',()=>meQRClose(true));
+addEventListener('keydown',e=>{if(e.key==='Escape')meQRClose();});
+
 /* ---------- ทางลัดของฉัน: หน้าสำหรับนักเรียน /go/?t=slug ---------- */
 let PG=null;
 const PG_BASE='https://aofnattakit.github.io/go/?t=';
