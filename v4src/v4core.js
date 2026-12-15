@@ -241,6 +241,13 @@ let PG=null;
 const PG_BASE='https://aofnattakit.github.io/go/?t=';
 const PG_COLORS=[['forest','เขียว'],['teal','เขียวน้ำทะเล'],['sky','ฟ้า'],['indigo','น้ำเงิน'],['plum','ม่วง'],['rose','ชมพู'],['orange','ส้ม'],['gold','ทอง'],['brown','น้ำตาล']];
 const pgUrl=()=>PG?PG_BASE+PG.slug:'';
+// ชื่อห้องเรียน 2 บรรทัด เก็บใน title คั่นด้วย | (บรรทัดล่างว่าง = ชื่อครู)
+const pgNames=t=>{const a=String(t||'').split('|');return [a[0].trim(),(a.slice(1).join(' ')||'').trim()];};
+const pgName=()=>{const [a,b]=pgNames(PG&&PG.title);return (a||'ห้องเรียน')+' '+(b||PROFILE.name||'');};
+function pgPreview(){const el=document.getElementById('pgPrev');if(!el)return;
+  const t=document.getElementById('pgTitle'),t2=document.getElementById('pgTitle2');
+  const a=t?t.value.trim():pgNames(PG&&PG.title)[0],b=t2?t2.value.trim():pgNames(PG&&PG.title)[1];
+  el.innerHTML=esc(a||'ห้องเรียน')+'<br><span>'+esc(b||PROFILE.name||'ครู')+'</span>';}
 async function pgLoad(){
   if(window.__SB_TEST&&window.__SB_TEST.noPage)return;
   try{PG=ck(await sbc().rpc('cr_my_page'));if(!Array.isArray(PG.links))PG.links=[];pgRender();}
@@ -249,8 +256,9 @@ async function pgLoad(){
 function pgRender(){
   if(!PG)return;const u=document.getElementById('pgUrl');if(u)u.textContent=pgUrl().replace(/^https:\/\//,'');
   const bar=document.getElementById('pgBar');if(bar){bar.hidden=false;document.getElementById('pgBarUrl').textContent=pgUrl().replace(/^https:\/\//,'');}
-  const t=document.getElementById('pgTitle'),sl=document.getElementById('pgSlug');
-  if(t&&document.activeElement!==t)t.value=PG.title||'';if(sl&&document.activeElement!==sl)sl.value=PG.slug||'';
+  const t=document.getElementById('pgTitle'),t2=document.getElementById('pgTitle2'),sl=document.getElementById('pgSlug');const nm=pgNames(PG.title);
+  if(t&&document.activeElement!==t)t.value=nm[0];if(t2&&document.activeElement!==t2){t2.value=nm[1];t2.placeholder=PROFILE.name||'ชื่อครู';}
+  pgPreview();const bn=document.getElementById('pgBarName');if(bn)bn.textContent='ทางลัดนักเรียน · '+pgName();if(sl&&document.activeElement!==sl)sl.value=PG.slug||'';
   const box=document.getElementById('pgList');if(!box)return;
   box.innerHTML=PG.links.length?PG.links.map((l,i)=>`<div class="pgrow" data-i="${i}">
     <input class="em" value="${esc(l.emoji||'🔗')}" maxlength="8" aria-label="อีโมจิ" oninput="pgSet(${i},'emoji',this.value)">
@@ -270,7 +278,7 @@ function pgMove(i,d){const L=PG.links,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j
 function pgDel(i){PG.links.splice(i,1);pgRender();}
 async function pgSave(){
   if(!PG)return;const msg=document.getElementById('pgMsg');
-  const slug=document.getElementById('pgSlug').value.trim().toLowerCase(),title=document.getElementById('pgTitle').value.trim();
+  const slug=document.getElementById('pgSlug').value.trim().toLowerCase(),title=[document.getElementById('pgTitle').value,document.getElementById('pgTitle2').value].map(x=>x.replace(/\|/g,' ').trim()).join('|').replace(/\|$/,'');
   const links=PG.links.map(l=>({...l,url:String(l.url||'').trim().replace(/^(?!https?:\/\/)(?=[\w-]+\.)/i,'https://'),name:String(l.name||'').trim()}));
   const bad=links.find(l=>!l.name||!/^https?:\/\/\S+$/i.test(l.url));
   if(bad){toast(!bad.name?'ทุกปุ่มต้องมีชื่อ':'ปุ่ม "'+bad.name+'" ยังไม่มีลิงก์ที่ถูกต้อง');return;}
@@ -280,7 +288,7 @@ async function pgSave(){
     const old=PG.slug;PG=r;pgRender();msg.textContent='';toast(old!==r.slug?'บันทึกแล้ว · ลิงก์เปลี่ยนเป็น '+pgUrl().replace(/^https:\/\//,'')+' (ลิงก์เก่าใช้ไม่ได้แล้ว)':'บันทึกทางลัดแล้ว · นักเรียนเห็นทันที');}
   catch(e){msg.textContent='';toast('บันทึกไม่สำเร็จ: '+errMsg(e));}
 }
-const PG_MSG=()=>`📚 ทางลัด${PG&&PG.title?PG.title:'ห้องเรียน'} ${PROFILE.name||''}
+const PG_MSG=()=>`📚 ${pgName()}
 ดูคะแนน งานค้าง และลิงก์ทั้งหมดของวิชาได้ที่นี่ 👇
 ${pgUrl()}
 (กด "เพิ่มไปยังหน้าจอหลัก" เก็บไว้ได้เลย)`;

@@ -54,6 +54,7 @@ s = s[:i] + '''  <div class="panel stack">
     <div class="ptitle"><span class="ico">🔗</span><div><h2>ทางลัดของฉัน (หน้าสำหรับนักเรียน)</h2>
     <p class="small muted">ส่งลิงก์เดียวให้นักเรียน แล้วนักเรียนเปิดทุกอย่างของครูได้จากหน้าเดียว · ปุ่ม ScoreSnap (ดูคะแนน/งานค้าง) มีให้อัตโนมัติ · แก้ปุ่มเมื่อไรก็ได้ ลิงก์เดิมใช้ต่อได้เลย</p></div></div>
     <div class="pgshare">
+      <div class="pgprev" id="pgPrev"></div>
       <div class="pglink" id="pgUrl">กำลังโหลด…</div>
       <div class="row" style="gap:6px">
         <button class="btn sm" onclick="pgCopy()">⧉ คัดลอกลิงก์</button>
@@ -62,9 +63,13 @@ s = s[:i] + '''  <div class="panel stack">
         <button class="btn quiet sm" onclick="pgOpen()">👀 เปิดดู</button>
       </div>
     </div>
-    <details class="pgedit" id="pgEdit"><summary>✏️ แก้ปุ่มและชื่อลิงก์</summary>
+    <details class="pgedit" id="pgEdit"><summary>✏️ ตั้งชื่อห้องเรียน · แก้ปุ่ม · ชื่อลิงก์</summary>
       <div class="row">
-        <div class="col grow"><label for="pgTitle">หัวข้อหน้า</label><input id="pgTitle" maxlength="60" placeholder="ห้องเรียน"></div>
+        <div class="col grow"><label for="pgTitle">ชื่อห้องเรียน · บรรทัดบน</label><input id="pgTitle" maxlength="30" placeholder="ห้องเรียน" oninput="pgPreview()"></div>
+        <div class="col grow"><label for="pgTitle2">บรรทัดล่าง (ตัวสีทอง)</label><input id="pgTitle2" maxlength="29" oninput="pgPreview()"></div>
+      </div>
+      <p class="small muted" style="margin:0 0 6px">ตัวอย่าง: "ห้องเรียนฟิสิกส์" + "ครูบี" · "Math Lab" + "ม.5/1–5/3" · ไม่ใส่บรรทัดล่าง = ใช้ชื่อครู</p>
+      <div class="row">
         <div class="col grow"><label for="pgSlug">ชื่อท้ายลิงก์ (a-z, 0-9, -)</label><input id="pgSlug" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
       </div>
       <div id="pgList" class="pglist"></div>
@@ -132,13 +137,14 @@ s = s.replace("showLink('เริ่มภาคเรียนใหม่แ�
               "toast('เริ่มภาคเรียนใหม่แล้ว · วิชาเดิมเก็บไว้ในฐานข้อมูล');reloadAll();")
 s = s.replace('<title>ScoreSnap', '<title>ScoreSnap 4', 1)
 
-rep('  <h2 class="sec-title t-only">เมนูหลัก</h2>', '''  <div class="pgbar t-only" id="pgBar" hidden><span class="ico">🔗</span><div class="grow"><b>ทางลัดสำหรับนักเรียน</b><br><span class="small muted" id="pgBarUrl"></span></div>
+rep('  <h2 class="sec-title t-only">เมนูหลัก</h2>', '''  <div class="pgbar t-only" id="pgBar" hidden><span class="ico">🔗</span><div class="grow"><b id="pgBarName">ทางลัดสำหรับนักเรียน</b><br><span class="small muted" id="pgBarUrl"></span></div>
     <div class="row" style="gap:6px"><button class="btn sm" onclick="pgCopy()">⧉ คัดลอก</button><button class="btn sm" style="background:#06c755;border-color:#06c755;color:#fff" onclick="pgLine()">💬 LINE</button><button class="btn quiet sm" onclick="pgQR()">▦ QR</button><button class="btn quiet sm" onclick="pgEditOpen()">✏️ แก้</button></div></div>
   <h2 class="sec-title t-only">เมนูหลัก</h2>''')
 
 # 6) หน้าตาเพิ่มเติม
 s = s.replace('</style>', '''.pgbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin:4px 0 14px}.pgbar .ico{font-size:24px}.pgbar .grow{flex:1;min-width:160px;word-break:break-all}
 .pgshare{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--accent,#0b6b64) 8%,var(--surface));border:1px solid var(--line)}
+.pgprev{font-family:Kanit,'IBM Plex Sans Thai',sans-serif;font-weight:700;font-size:22px;line-height:1.15;color:var(--ink,#0f3b2a)}.pgprev span{color:#e0a200}
 .pglink{font-weight:700;word-break:break-all;font-size:15px}
 .pgedit summary{cursor:pointer;font-weight:600;padding:6px 0}.pgedit[open]{display:flex;flex-direction:column;gap:12px}
 .pglist{display:flex;flex-direction:column;gap:8px}
