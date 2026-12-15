@@ -181,9 +181,11 @@ function setRole(r){
   const f=document.querySelector('#roleBody input');if(f)f.focus();
 }
 async function doLogin(){googleLogin();}
+// กลับจาก Google ผ่านลิงก์เดิมที่ลงทะเบียนไว้ใน Supabase แล้ว แล้วหน้านั้นส่งต่อมาที่ /smartscore/ (โดเมนเดียวกัน จึงเข้าระบบต่อได้)
+const AUTH_RETURN=()=>location.origin==='https://aofnattakit.github.io'?'https://aofnattakit.github.io/scoresnap/v4/':location.origin+location.pathname;
 async function googleLogin(){
   const err=document.getElementById('mPwErr');
-  try{const {error}=await sbc().auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});
+  try{const {error}=await sbc().auth.signInWithOAuth({provider:'google',options:{redirectTo:AUTH_RETURN(),queryParams:{prompt:'select_account'}}});
     if(error)throw error;}
   catch(e){if(err)err.textContent='เข้าสู่ระบบไม่สำเร็จ: '+errMsg(e);}
 }
@@ -506,7 +508,7 @@ const INVITE_MSG=()=>`สวัสดีครับ ขอชวนลองใ
 ✅ นักเรียนเช็กคะแนนและงานค้างได้เอง (ใช้ PIN)
 ✅ ข้อมูลของแต่ละครูแยกกัน คนอื่นมองไม่เห็น
 
-👉 เปิด https://aofnattakit.github.io/scoresnap/v4/
+👉 เปิด https://aofnattakit.github.io/smartscore/
 กด "เข้าสู่ระบบ" › ครู › เข้าสู่ระบบด้วย Google › กด "ขอเข้าใช้" แล้วรอผมกดอนุมัติ (ไม่นาน)
 ถ้าขึ้นว่า Google ยังไม่ได้ตรวจแอป ให้กด ขั้นสูง › ไปที่ BJ1 Smart Classroom ได้เลยครับ 🙏`;
 async function copyInvite(){const m=INVITE_MSG();try{await navigator.clipboard.writeText(m);}catch(e){const t=document.createElement('textarea');t.value=m;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e2){}t.remove();}toast('คัดลอกข้อความชวนแล้ว · ไปวางใน LINE ได้เลย');}

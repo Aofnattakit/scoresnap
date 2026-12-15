@@ -187,8 +187,23 @@ table.rnum tr.chg td{background:color-mix(in srgb,#f2b21b 16%,transparent)}table
 .pill{font-size:.72rem;background:var(--accent-soft);color:var(--accent);padding:1px 8px;border-radius:99px}.pill.off{background:var(--bad-soft);color:var(--bad)}.pill.wait{background:var(--warn-soft);color:var(--warn)}
 .v4tag{font-size:.7rem;background:#ffb36b;color:#0f2648;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:middle}
 </style>''', 1)
-os.makedirs(os.path.join(ROOT, 'v4'), exist_ok=True)
+# 7) ชื่อใหม่: BJ1 Smart Score (ไม่ซ้ำระบบของครูท่านอื่น) · ขึ้นเว็บที่ aofnattakit.github.io/smartscore/
+LOGO = '<span class="logo"><img src="icons/icon.svg" alt="" width="40" height="40" style="width:40px;height:40px;border-radius:11px;display:block"></span>'
+s = re.sub(r'<span class="logo"><svg viewBox="0 0 40 40">.*?</svg></span>', LOGO, s, count=1, flags=re.S)
+rep('<b class="wordmark">Score<em>Snap</em></b>', '<b class="wordmark">BJ1 Smart <em>Score</em></b>')
+rep('<span class="eyebrow"><i></i>ScoreSnap · ระบบตรวจงานนักเรียน</span>', '<span class="eyebrow"><i></i>BJ1 Smart Score · ระบบสแกนส่งงานและติดตามภาระงานนักเรียน</span>')
+rep('<span class="l1">สแกนปุ๊บ</span><span class="hl">คะแนนปั๊บ', '<span class="l1">สแกนส่งงาน</span><span class="hl">รู้ผลทันที')
+rep('<p>เลือกชิ้นงาน สแกนปุ๊บ คะแนนปั๊บ</p>', '<p>เลือกชิ้นงาน แล้วสแกนได้เลย</p>')
+rep('<b>Score<span style="color:#ffb36b">Snap</span></b><small>สแกนปุ๊บ คะแนนปั๊บ<br>', '<b>BJ1 Smart <span style="color:#ffb36b">Score</span></b><small>สแกนส่งงาน รู้ผลทันที · BJ1 Smart Classroom<br>')
+s = re.sub(r'<title>[^<]*</title>', '<title>BJ1 Smart Score · สแกนส่งงาน รู้ผลทันที</title>', s, count=1)
+rep('content="ScoreSnap"', 'content="Smart Score"')
+s = s.replace('ScoreSnap เดิม', 'ระบบเดิม').replace('ScoreSnap', 'Smart Score')
+s = s.replace('src="../lib/', 'src="lib/').replace('href="../icons/icon-192.png"', 'href="icons/icon-192.png"').replace('href="../icons/icon-180.png"', 'href="icons/icon-180.png"')
+assert '../lib/' not in s and '../icons/' not in s
+OUT = os.path.join(os.path.dirname(ROOT), 'aofnattakit.github.io', 'smartscore')
+os.makedirs(OUT, exist_ok=True)
 import shutil
-for f in ['manifest.json', 'sw.js']: shutil.copy(os.path.join(ROOT, 'v4src', f), os.path.join(ROOT, 'v4', f))
-open(os.path.join(ROOT, 'v4', 'index.html'), 'w', encoding='utf-8').write(s)
-print('built v4/index.html', len(s))
+for f in ['manifest.json', 'sw.js']: shutil.copy(os.path.join(ROOT, 'v4src', f), os.path.join(OUT, f))
+for f in os.listdir(os.path.join(ROOT, 'lib')): shutil.copy(os.path.join(ROOT, 'lib', f), os.path.join(OUT, 'lib', f))
+open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(s)
+print('built smartscore/index.html', len(s))
