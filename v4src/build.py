@@ -50,6 +50,33 @@ s = s[:i] + '''  <div class="panel stack">
       <button class="btn quiet" onclick="exportAll()">ดาวน์โหลดข้อมูลทั้งหมด (Excel)</button>
     </div>
   </div>
+  <div class="panel stack" id="pgPanel">
+    <div class="ptitle"><span class="ico">🔗</span><div><h2>ทางลัดของฉัน (หน้าสำหรับนักเรียน)</h2>
+    <p class="small muted">ส่งลิงก์เดียวให้นักเรียน แล้วนักเรียนเปิดทุกอย่างของครูได้จากหน้าเดียว · ปุ่ม ScoreSnap (ดูคะแนน/งานค้าง) มีให้อัตโนมัติ · แก้ปุ่มเมื่อไรก็ได้ ลิงก์เดิมใช้ต่อได้เลย</p></div></div>
+    <div class="pgshare">
+      <div class="pglink" id="pgUrl">กำลังโหลด…</div>
+      <div class="row" style="gap:6px">
+        <button class="btn sm" onclick="pgCopy()">⧉ คัดลอกลิงก์</button>
+        <button class="btn sm" style="background:#06c755;border-color:#06c755;color:#fff" onclick="pgLine()">💬 ส่งเข้า LINE</button>
+        <button class="btn quiet sm" onclick="pgQR()">▦ QR ให้นักเรียนสแกน</button>
+        <button class="btn quiet sm" onclick="pgOpen()">👀 เปิดดู</button>
+      </div>
+    </div>
+    <details class="pgedit" id="pgEdit"><summary>✏️ แก้ปุ่มและชื่อลิงก์</summary>
+      <div class="row">
+        <div class="col grow"><label for="pgTitle">หัวข้อหน้า</label><input id="pgTitle" maxlength="60" placeholder="ห้องเรียน"></div>
+        <div class="col grow"><label for="pgSlug">ชื่อท้ายลิงก์ (a-z, 0-9, -)</label><input id="pgSlug" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div id="pgList" class="pglist"></div>
+      <div class="row" style="gap:6px"><span class="small muted">เพิ่มปุ่ม:</span>
+        <button class="btn quiet sm" onclick="pgAdd('🏫','Google Classroom','sky')">🏫 Classroom</button>
+        <button class="btn quiet sm" onclick="pgAdd('📝','แบบฟอร์ม / ใบงาน','orange')">📝 ใบงาน/ฟอร์ม</button>
+        <button class="btn quiet sm" onclick="pgAdd('▶️','คลิปการสอน','rose')">▶️ คลิป</button>
+        <button class="btn quiet sm" onclick="pgAdd('🔗','','forest')">＋ ปุ่มอื่น ๆ</button>
+      </div>
+      <div class="row"><button class="btn" onclick="pgSave()">บันทึกทางลัด</button><span class="small muted" id="pgMsg"></span></div>
+    </details>
+  </div>
   <div class="panel stack" id="adminPanel" hidden>
     <div class="ptitle"><span class="ico">👥</span><div><h2>ครูในหมวด (แอดมิน)</h2>
     <p class="small muted">ครูท่านใหม่เปิด ScoreSnap › เข้าสู่ระบบด้วย Google › กด "ขอเข้าใช้" แล้วคำขอจะมาขึ้นที่นี่ให้กดอนุมัติ · หรือเชิญล่วงหน้าด้วยอีเมลก็ได้ · ครูแต่ละท่านเห็นเฉพาะวิชาของตัวเอง</p></div></div>
@@ -105,8 +132,23 @@ s = s.replace("showLink('เริ่มภาคเรียนใหม่แ�
               "toast('เริ่มภาคเรียนใหม่แล้ว · วิชาเดิมเก็บไว้ในฐานข้อมูล');reloadAll();")
 s = s.replace('<title>ScoreSnap', '<title>ScoreSnap 4', 1)
 
+rep('  <h2 class="sec-title t-only">เมนูหลัก</h2>', '''  <div class="pgbar t-only" id="pgBar" hidden><span class="ico">🔗</span><div class="grow"><b>ทางลัดสำหรับนักเรียน</b><br><span class="small muted" id="pgBarUrl"></span></div>
+    <div class="row" style="gap:6px"><button class="btn sm" onclick="pgCopy()">⧉ คัดลอก</button><button class="btn sm" style="background:#06c755;border-color:#06c755;color:#fff" onclick="pgLine()">💬 LINE</button><button class="btn quiet sm" onclick="pgQR()">▦ QR</button><button class="btn quiet sm" onclick="pgEditOpen()">✏️ แก้</button></div></div>
+  <h2 class="sec-title t-only">เมนูหลัก</h2>''')
+
 # 6) หน้าตาเพิ่มเติม
-s = s.replace('</style>', '''.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600;padding:10px 18px;width:100%;justify-content:center}
+s = s.replace('</style>', '''.pgbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin:4px 0 14px}.pgbar .ico{font-size:24px}.pgbar .grow{flex:1;min-width:160px;word-break:break-all}
+.pgshare{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--accent,#0b6b64) 8%,var(--surface));border:1px solid var(--line)}
+.pglink{font-weight:700;word-break:break-all;font-size:15px}
+.pgedit summary{cursor:pointer;font-weight:600;padding:6px 0}.pgedit[open]{display:flex;flex-direction:column;gap:12px}
+.pglist{display:flex;flex-direction:column;gap:8px}
+.pgrow{display:grid;grid-template-columns:52px 1fr auto;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.pgrow input,.pgrow select{min-width:0;width:100%}.pgrow .em{text-align:center;font-size:20px;padding:6px 2px}
+.pgrow .f{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pgrow .f .u{grid-column:1/-1}
+.pgrow .b{display:flex;flex-direction:column;gap:4px}.pgrow .b button{padding:4px 8px;min-width:34px}
+@media (max-width:520px){.pgrow .f{grid-template-columns:1fr}}
+.pgqr{display:flex;flex-direction:column;align-items:center;gap:8px}.pgqr canvas,.pgqr img{width:240px;height:240px;background:#fff;padding:10px;border-radius:12px}
+.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600;padding:10px 18px;width:100%;justify-content:center}
 .tlist{display:flex;flex-direction:column;gap:8px}.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .trow.req{border-color:var(--warn);background:var(--warn-soft)}.trow.rej{opacity:.6}
 .pill{font-size:.72rem;background:var(--accent-soft);color:var(--accent);padding:1px 8px;border-radius:99px}.pill.off{background:var(--bad-soft);color:var(--bad)}.pill.wait{background:var(--warn-soft);color:var(--warn)}

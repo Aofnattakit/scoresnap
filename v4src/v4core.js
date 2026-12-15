@@ -209,7 +209,7 @@ async function switchAccount(){closeModal();try{await sbc().auth.signOut();}catc
 async function checkRequests(){try{const R=ck(await sbc().from('cr_requests').select('user_id').eq('status','pending'));
   if(R&&R.length)toast(`มีครูขอเข้าใช้ ${R.length} คน · ไปที่ ตั้งค่า › ครูในหมวด เพื่ออนุมัติ`);}catch(e){}}
 // ออกจากระบบจริง (ลบการจำบัญชี) เฉพาะเมื่อครูกดปุ่มเอง; กรณีอัตโนมัติแค่กลับหน้าแรก ไม่ลบ
-function logout(msg){if(!msg){try{sbc().auth.signOut();}catch(e){}}ME=null;logoutV3(msg);}
+function logout(msg){PG=null;{const b=document.getElementById('pgBar');if(b)b.hidden=true;}if(!msg){try{sbc().auth.signOut();}catch(e){}}ME=null;logoutV3(msg);}
 
 /* ---------- ตั้งค่า (รุ่น 4) ---------- */
 function renderAccount(){
@@ -218,6 +218,7 @@ function renderAccount(){
   const sc=document.getElementById('acSchool');if(document.activeElement!==sc)sc.value=PROFILE.school||'';
   const em=document.getElementById('acEmail');if(em)em.textContent=(ME&&ME.email)||'';
   const ap=document.getElementById('adminPanel');if(ap){ap.hidden=!isAdmin();if(isAdmin())renderTeachers();}
+  if(!PG)pgLoad();
 }
 async function saveAccount(){
   const name=document.getElementById('acName').value.trim(),school=document.getElementById('acSchool').value.trim();
@@ -234,6 +235,62 @@ async function renderTeachers(){
       ${t.id===ME.id?'':`<button class="btn quiet sm" onclick="toggleTeacher('${t.id}',${!t.active})">${t.active?'ปิดใช้':'เปิดใช้'}</button>`}</div>`).join('')+
       I.map(i=>`<div class="trow"><div><b>${esc(i.email)}</b> <span class="pill wait">รอเข้าระบบครั้งแรก</span></div><button class="btn quiet sm" onclick="uninvite('${esc(i.email)}')">ยกเลิก</button></div>`).join('');}
   catch(e){box.textContent='โหลดรายชื่อครูไม่ได้: '+errMsg(e);}
+}
+/* ---------- ทางลัดของฉัน: หน้าสำหรับนักเรียน /go/?t=slug ---------- */
+let PG=null;
+const PG_BASE='https://aofnattakit.github.io/go/?t=';
+const PG_COLORS=[['forest','เขียว'],['teal','เขียวน้ำทะเล'],['sky','ฟ้า'],['indigo','น้ำเงิน'],['plum','ม่วง'],['rose','ชมพู'],['orange','ส้ม'],['gold','ทอง'],['brown','น้ำตาล']];
+const pgUrl=()=>PG?PG_BASE+PG.slug:'';
+async function pgLoad(){
+  if(window.__SB_TEST&&window.__SB_TEST.noPage)return;
+  try{PG=ck(await sbc().rpc('cr_my_page'));if(!Array.isArray(PG.links))PG.links=[];pgRender();}
+  catch(e){const u=document.getElementById('pgUrl');if(u)u.textContent='โหลดทางลัดไม่ได้: '+errMsg(e);}
+}
+function pgRender(){
+  if(!PG)return;const u=document.getElementById('pgUrl');if(u)u.textContent=pgUrl().replace(/^https:\/\//,'');
+  const bar=document.getElementById('pgBar');if(bar){bar.hidden=false;document.getElementById('pgBarUrl').textContent=pgUrl().replace(/^https:\/\//,'');}
+  const t=document.getElementById('pgTitle'),sl=document.getElementById('pgSlug');
+  if(t&&document.activeElement!==t)t.value=PG.title||'';if(sl&&document.activeElement!==sl)sl.value=PG.slug||'';
+  const box=document.getElementById('pgList');if(!box)return;
+  box.innerHTML=PG.links.length?PG.links.map((l,i)=>`<div class="pgrow" data-i="${i}">
+    <input class="em" value="${esc(l.emoji||'🔗')}" maxlength="8" aria-label="อีโมจิ" oninput="pgSet(${i},'emoji',this.value)">
+    <div class="f"><input value="${esc(l.name||'')}" maxlength="40" placeholder="ชื่อปุ่ม เช่น ห้องเรียนออนไลน์" oninput="pgSet(${i},'name',this.value)">
+      <select onchange="pgSet(${i},'color',this.value)">${PG_COLORS.map(c=>`<option value="${c[0]}"${(l.color||'forest')===c[0]?' selected':''}>สี${c[1]}</option>`).join('')}</select>
+      <input class="u" value="${esc(l.url||'')}" type="url" inputmode="url" placeholder="วางลิงก์ https://…" oninput="pgSet(${i},'url',this.value)">
+      <input class="u" value="${esc(l.sub||'')}" maxlength="60" placeholder="คำอธิบายสั้น ๆ (ไม่ใส่ก็ได้)" oninput="pgSet(${i},'sub',this.value)"></div>
+    <div class="b"><button class="btn quiet sm" onclick="pgMove(${i},-1)" ${i?'':'disabled'} aria-label="เลื่อนขึ้น">⬆︎</button><button class="btn quiet sm" onclick="pgMove(${i},1)" ${i<PG.links.length-1?'':'disabled'} aria-label="เลื่อนลง">⬇︎</button><button class="btn danger-quiet sm" onclick="pgDel(${i})" aria-label="ลบ">✕</button></div></div>`).join('')
+    :'<p class="small muted">ยังไม่มีปุ่มของครู (นักเรียนจะเห็นปุ่ม ScoreSnap อย่างเดียว) · กดเพิ่มปุ่มด้านล่างได้เลย</p>';
+}
+function pgEditOpen(){showView('settings');setTimeout(()=>{const d=document.getElementById('pgEdit'),p=document.getElementById('pgPanel');if(d)d.open=true;if(p)p.scrollIntoView({behavior:'smooth',block:'start'});},300);}
+function pgSet(i,k,v){if(PG&&PG.links[i])PG.links[i][k]=v;}
+function pgAdd(emoji,name,color){if(!PG)return;if(PG.links.length>=24){toast('ใส่ได้ไม่เกิน 24 ปุ่ม');return;}
+  PG.links.push({emoji,name,color,url:'',sub:''});pgRender();const r=document.querySelectorAll('#pgList .pgrow');const last=r[r.length-1];
+  if(last){const inp=last.querySelector(name?'.u':'.f input');inp&&inp.focus();}}
+function pgMove(i,d){const L=PG.links,j=i+d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];pgRender();}
+function pgDel(i){PG.links.splice(i,1);pgRender();}
+async function pgSave(){
+  if(!PG)return;const msg=document.getElementById('pgMsg');
+  const slug=document.getElementById('pgSlug').value.trim().toLowerCase(),title=document.getElementById('pgTitle').value.trim();
+  const links=PG.links.map(l=>({...l,url:String(l.url||'').trim().replace(/^(?!https?:\/\/)(?=[\w-]+\.)/i,'https://'),name:String(l.name||'').trim()}));
+  const bad=links.find(l=>!l.name||!/^https?:\/\/\S+$/i.test(l.url));
+  if(bad){toast(!bad.name?'ทุกปุ่มต้องมีชื่อ':'ปุ่ม "'+bad.name+'" ยังไม่มีลิงก์ที่ถูกต้อง');return;}
+  msg.textContent='กำลังบันทึก…';
+  try{const r=ck(await sbc().rpc('cr_save_page',{p_slug:slug,p_title:title,p_links:links}));
+    if(r&&r.error){msg.textContent='';toast(r.error);return;}
+    const old=PG.slug;PG=r;pgRender();msg.textContent='';toast(old!==r.slug?'บันทึกแล้ว · ลิงก์เปลี่ยนเป็น '+pgUrl().replace(/^https:\/\//,'')+' (ลิงก์เก่าใช้ไม่ได้แล้ว)':'บันทึกทางลัดแล้ว · นักเรียนเห็นทันที');}
+  catch(e){msg.textContent='';toast('บันทึกไม่สำเร็จ: '+errMsg(e));}
+}
+const PG_MSG=()=>`📚 ทางลัด${PG&&PG.title?PG.title:'ห้องเรียน'} ${PROFILE.name||''}
+ดูคะแนน งานค้าง และลิงก์ทั้งหมดของวิชาได้ที่นี่ 👇
+${pgUrl()}
+(กด "เพิ่มไปยังหน้าจอหลัก" เก็บไว้ได้เลย)`;
+async function pgCopy(){if(!PG)return;const m=pgUrl();try{await navigator.clipboard.writeText(m);}catch(e){const t=document.createElement('textarea');t.value=m;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e2){}t.remove();}toast('คัดลอกลิงก์แล้ว · ไปวางให้นักเรียนได้เลย');}
+function pgLine(){if(PG)window.open('https://line.me/R/share?text='+encodeURIComponent(PG_MSG()),'_blank','noopener');}
+function pgOpen(){if(PG)window.open(pgUrl(),'_blank','noopener');}
+function pgQR(){if(!PG)return;
+  openModal({title:'สแกนเพื่อเปิดทางลัด',body:`<div class="pgqr"><div id="pgQrBox"></div><b>${esc(pgUrl().replace(/^https:\/\//,''))}</b><span class="small muted">ฉายขึ้นจอหน้าห้องให้นักเรียนสแกนได้เลย</span></div>`,ok:'ดาวน์โหลดรูป QR',cancel:'ปิด',
+    onOk:()=>{const c=document.querySelector('#pgQrBox canvas');if(c){const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='QR-ทางลัด-'+PG.slug+'.png';a.click();}}});
+  try{new QRCode(document.getElementById('pgQrBox'),{text:pgUrl(),width:480,height:480,correctLevel:QRCode.CorrectLevel.M});}catch(e){document.getElementById('pgQrBox').textContent='สร้าง QR ไม่ได้';}
 }
 const INVITE_MSG=()=>`สวัสดีครับ ขอชวนลองใช้ ScoreSnap ระบบตรวจงานและเก็บคะแนนใน BJ1 Smart Classroom ครับ 📷
 ✅ สแกน QR หรือแตะชื่อนักเรียน ให้คะแนนเสร็จในวินาทีเดียว
@@ -344,6 +401,7 @@ async function bootV4(){
       if(!QUEUE.length){applyData(r.data);}
       showView(hadSession?curView:'home');setSync(QUEUE.length?'offline':'ok');
       if(isAdmin())setTimeout(checkRequests,1500);
+      setTimeout(()=>{if(!PG)pgLoad();},900);
       return;
     }catch(e){const m=errMsg(e);
       if(isNet(m)||isBusy(m)){if(hadSession){setSync('offline');toast('เชื่อมต่อไม่ได้ ใช้ข้อมูลล่าสุดในเครื่อง');return;}}
