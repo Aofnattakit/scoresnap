@@ -143,6 +143,16 @@ rep('  <h2 class="sec-title t-only">เมนูหลัก</h2>', '''  <div cl
 
 rep("    card.innerHTML=stamp+tabs+renderDash(stu,{greeting:true});}", "    ME_NAME=stu.name||'';card.innerHTML=meQrBtn()+stamp+tabs+renderDash(stu,{greeting:true});}")
 
+
+# รายชื่อนักเรียน: ปุ่มเพิ่มเด่น, นำเข้าแบบพับเก็บ, ตัดปุ่มลบทั้งหมด
+rep('<div><h1>นักเรียน</h1><p>นำเข้ารายชื่อจาก Excel, CSV หรือวางจากตาราง ระบบจะแยกระดับชั้นจากห้องให้เอง</p></div>\n    <button class="btn quiet" onclick="addStudentPrompt()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มทีละคน</button>',
+    '<div><h1>นักเรียน</h1><p>เลือกห้องเพื่อเพิ่มนักเรียน ย้ายออก หรือเรียงเลขที่ใหม่ · รายชื่อใช้ร่วมกันทั้งโรงเรียน</p></div>\n    <button class="btn" onclick="addStudentPrompt()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มนักเรียน</button>')
+rep('  <div class="panel stack">\n    <div class="row">\n      <div class="col grow">\n        <label for="fileImp">', '  <details class="panel impd"><summary>📥 นำเข้าหลายคนจาก Excel หรือวางจากตาราง</summary><div class="stack" style="margin-top:12px">\n    <div class="row">\n      <div class="col grow">\n        <label for="fileImp">')
+rep('      <span class="small muted">หัวคอลัมน์ที่รู้จัก: เลขประจำตัว, ชื่อ-สกุล, ชั้น, เลขที่ (หรือ id, name, class, no)</span>\n    </div>\n  </div>',
+    '      <span class="small muted">หัวคอลัมน์ที่รู้จัก: เลขประจำตัว, ชื่อ-สกุล, ชั้น, เลขที่ (หรือ id, name, class, no) · คนที่มีอยู่แล้วจะถูกอัปเดตห้อง/เลขที่ (แอดมิน)</span>\n    </div>\n  </div></details>')
+rep('<div class="tablewrap"><div id="stuTable"></div></div>', '<div id="stuBar"></div><div class="tablewrap"><div id="stuTable"></div></div><div id="stuMoved"></div>')
+rep('    <hr class="sep">\n    <div class="row"><span class="spacer"></span><button class="btn danger-quiet sm" onclick="clearStudents()">ลบรายชื่อทั้งหมด</button></div>\n', '')
+
 # 6) หน้าตาเพิ่มเติม
 s = s.replace('</style>', '''.meqr-btn{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;margin:0 0 12px;border-radius:16px;border:2px dashed var(--accent,#0b6b64);background:color-mix(in srgb,var(--accent,#0b6b64) 8%,var(--surface));color:inherit;font:inherit;text-align:left;cursor:pointer}
 .meqr-btn .i{font-size:28px}.meqr-btn b{display:block;font-size:16px}
@@ -150,6 +160,15 @@ s = s.replace('</style>', '''.meqr-btn{display:flex;align-items:center;gap:12px;
 .meqr #meQrBox img,.meqr #meQrBox canvas{width:min(78vw,52vh,380px)!important;height:auto!important;image-rendering:pixelated}
 .meqr h2{margin:0;font-size:22px}.meqr .id{font-family:var(--f-mono,monospace);font-size:26px;font-weight:700;letter-spacing:.1em}
 .meqr .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:#eee;font-size:22px;cursor:pointer}
+.impd>summary{cursor:pointer;font-weight:600}
+.clsbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border-radius:12px;background:color-mix(in srgb,var(--accent,#0b6b64) 7%,var(--surface));border:1px solid var(--line)}
+details.moved{margin-top:14px}details.moved>summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--muted)}details.moved table{opacity:.85}
+table.rnum tr.chg td{background:color-mix(in srgb,#f2b21b 16%,transparent)}table.rnum input{width:64px;text-align:center}
+.addf{display:flex;flex-direction:column;gap:12px}.addf .chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.addf .afrow{gap:10px;flex-wrap:nowrap}.addf input#afId,.addf input#afNo{font-size:18px}
+.afdup{padding:10px 12px;border-radius:12px;background:#fff6dc;color:#5c4400;border:1px solid #f2d27a;line-height:1.6}.afdup .btn{margin-left:4px}
+.afex{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.5;padding:8px 10px;border-radius:10px;background:var(--surface2,rgba(0,0,0,.03))}.afex input{margin-top:2px;width:20px!important;height:20px;min-width:0;flex:0 0 auto;padding:0}
+.afrecent{font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px}.afrecent:empty{display:none}.afrecent b{color:var(--ink)}
 .pgbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin:4px 0 14px}.pgbar .ico{font-size:24px}.pgbar .grow{flex:1;min-width:160px;word-break:break-all}
 .pgshare{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--accent,#0b6b64) 8%,var(--surface));border:1px solid var(--line)}
 .pgprev{font-family:Kanit,'IBM Plex Sans Thai',sans-serif;font-weight:700;font-size:22px;line-height:1.15;color:var(--ink,#0f3b2a)}.pgprev span{color:#e0a200}

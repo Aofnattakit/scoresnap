@@ -18,6 +18,15 @@
 .meqr #meQrBox img,.meqr #meQrBox canvas{width:min(78vw,52vh,380px)!important;height:auto!important;image-rendering:pixelated}
 .meqr h2{margin:0;font-size:22px}.meqr .id{font-family:var(--f-mono,monospace);font-size:26px;font-weight:700;letter-spacing:.1em}
 .meqr .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:#eee;font-size:22px;cursor:pointer}
+.impd>summary{cursor:pointer;font-weight:600}
+.clsbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border-radius:12px;background:color-mix(in srgb,var(--accent,#0b6b64) 7%,var(--surface));border:1px solid var(--line)}
+details.moved{margin-top:14px}details.moved>summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--muted)}details.moved table{opacity:.85}
+table.rnum tr.chg td{background:color-mix(in srgb,#f2b21b 16%,transparent)}table.rnum input{width:64px;text-align:center}
+.addf{display:flex;flex-direction:column;gap:12px}.addf .chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.addf .afrow{gap:10px;flex-wrap:nowrap}.addf input#afId,.addf input#afNo{font-size:18px}
+.afdup{padding:10px 12px;border-radius:12px;background:#fff6dc;color:#5c4400;border:1px solid #f2d27a;line-height:1.6}.afdup .btn{margin-left:4px}
+.afex{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.5;padding:8px 10px;border-radius:10px;background:var(--surface2,rgba(0,0,0,.03))}.afex input{margin-top:2px;width:20px!important;height:20px;min-width:0;flex:0 0 auto;padding:0}
+.afrecent{font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px}.afrecent:empty{display:none}.afrecent b{color:var(--ink)}
 .pgbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin:4px 0 14px}.pgbar .ico{font-size:24px}.pgbar .grow{flex:1;min-width:160px;word-break:break-all}
 .pgshare{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--accent,#0b6b64) 8%,var(--surface));border:1px solid var(--line)}
 .pgprev{font-family:Kanit,'IBM Plex Sans Thai',sans-serif;font-weight:700;font-size:22px;line-height:1.15;color:var(--ink,#0f3b2a)}.pgprev span{color:#e0a200}
@@ -951,11 +960,11 @@ tr.imp-bad td{color:var(--muted);text-decoration:line-through} tr.imp-bad td:las
 <!-- ================= STUDENTS ================= -->
 <section class="view" data-view="students">
   <div class="head">
-    <div><h1>นักเรียน</h1><p>นำเข้ารายชื่อจาก Excel, CSV หรือวางจากตาราง ระบบจะแยกระดับชั้นจากห้องให้เอง</p></div>
-    <button class="btn quiet" onclick="addStudentPrompt()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มทีละคน</button>
+    <div><h1>นักเรียน</h1><p>เลือกห้องเพื่อเพิ่มนักเรียน ย้ายออก หรือเรียงเลขที่ใหม่ · รายชื่อใช้ร่วมกันทั้งโรงเรียน</p></div>
+    <button class="btn" onclick="addStudentPrompt()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มนักเรียน</button>
   </div>
 
-  <div class="panel stack">
+  <details class="panel impd"><summary>📥 นำเข้าหลายคนจาก Excel หรือวางจากตาราง</summary><div class="stack" style="margin-top:12px">
     <div class="row">
       <div class="col grow">
         <label for="fileImp">อัปโหลดไฟล์ Excel หรือ CSV</label>
@@ -972,18 +981,16 @@ tr.imp-bad td{color:var(--muted);text-decoration:line-through} tr.imp-bad td:las
     </div>
     <div class="row">
       <button class="btn" onclick="importPaste()">นำเข้าจากข้อความ</button>
-      <span class="small muted">หัวคอลัมน์ที่รู้จัก: เลขประจำตัว, ชื่อ-สกุล, ชั้น, เลขที่ (หรือ id, name, class, no)</span>
+      <span class="small muted">หัวคอลัมน์ที่รู้จัก: เลขประจำตัว, ชื่อ-สกุล, ชั้น, เลขที่ (หรือ id, name, class, no) · คนที่มีอยู่แล้วจะถูกอัปเดตห้อง/เลขที่ (แอดมิน)</span>
     </div>
-  </div>
+  </div></details>
 
   <div class="panel">
     <div class="panel-h">
       <div class="chips" id="stuClassChips"></div>
       <input id="stuSearch" placeholder="ค้นหาชื่อหรือเลขประจำตัว" oninput="renderStudents()" style="max-width:260px">
     </div>
-    <div class="tablewrap"><div id="stuTable"></div></div>
-    <hr class="sep">
-    <div class="row"><span class="spacer"></span><button class="btn danger-quiet sm" onclick="clearStudents()">ลบรายชื่อทั้งหมด</button></div>
+    <div id="stuBar"></div><div class="tablewrap"><div id="stuTable"></div></div><div id="stuMoved"></div>
   </div>
 </section>
 
@@ -2837,6 +2844,8 @@ function profOf(me){return {name:(me&&me.name)||'ครู',school:(me&&me.schoo
 function buildDB(raw){
   ME=raw.me||ME;SID={};SCODE={};ASUBJ={};
   const students=(raw.students||[]).map(s=>{SID[s.code]=s.id;SCODE[s.id]=s.code;return {id:s.code,name:s.name,cls:s.cls,no:s.no==null?'':String(s.no),pin:s.pin};});
+  const moved=(raw.moved||[]).map(s=>{SID[s.code]=s.id;SCODE[s.id]=s.code;return {id:s.code,name:s.name,cls:s.cls,no:s.no==null?'':String(s.no),moved:s.moved||''};});
+  const edits=(raw.edits||[]).map(e=>({id:e.id,kind:e.kind,code:e.code||'',payload:e.payload||{}}));
   const subjects=(raw.subjects||[]).map(s=>({id:s.id,code:s.code,name:s.name,term:s.term,classes:(s.classes||[]).slice(),settings:s.settings&&Object.keys(s.settings).length?s.settings:null}));
   const assignments=(raw.assignments||[]).map(a=>{ASUBJ[a.id]=a.subject_id;return {id:a.id,title:a.title,type:a.type,max:a.max,scope:a.scope||'all',due:a.due||'',dueTime:a.due_time||'',latePolicy:a.late_policy||'',subj:a.subject_id};});
   const scores={};
@@ -2845,7 +2854,7 @@ function buildDB(raw){
   (raw.att||[]).forEach(r=>{const c=SCODE[r.s];const k=[r.date,r.cls,r.period].join('|');
     ses[k+'#'+r.subj]=ses[k+'#'+r.subj]||{key:k,date:r.date,cls:r.cls,period:r.period,subj:r.subj};if(c)(att[c]=att[c]||{})[k]=r.st;});
   const log=(raw.log||[]).map(l=>({time:l.time,act:l.act,sid:SCODE[l.student_id]||'',aid:l.assignment_id||'',from:l.from_v||'',to:l.to_v||'',note:l.note||''})).reverse();
-  return {subjects,students,assignments,scores,att,sessions:Object.values(ses).sort((a,b)=>(a.date+a.period).localeCompare(b.date+b.period)),log};
+  return {subjects,students,assignments,scores,att,sessions:Object.values(ses).sort((a,b)=>(a.date+a.period).localeCompare(b.date+b.period)),log,moved,edits};
 }
 function stuView(v){   // มุมนักเรียน: ทุกวิชาจากครูทุกคน
   const s=v.student;const subjects=[],assignments=[],att={},ses={};const scores={};scores[s.code]={};att[s.code]={};
@@ -3015,7 +3024,9 @@ async function askAccess(){try{ck(await sbc().rpc('cr_request_access'));accessMo
 async function recheck(){try{if(await teacherStart()){toast('ได้รับอนุมัติแล้ว ยินดีต้อนรับครับ 🎉');setTimeout(()=>location.reload(),900);}}catch(e){toast(errMsg(e));}}
 async function switchAccount(){closeModal();try{await sbc().auth.signOut();}catch(e){}googleLogin();}
 async function checkRequests(){try{const R=ck(await sbc().from('cr_requests').select('user_id').eq('status','pending'));
-  if(R&&R.length)toast(`มีครูขอเข้าใช้ ${R.length} คน · ไปที่ ตั้งค่า › ครูในหมวด เพื่ออนุมัติ`);}catch(e){}}
+  let E=[];try{E=ck(await sbc().rpc('cr_edit_list'))||[];}catch(e){}
+  const t=[R&&R.length?`ครูขอเข้าใช้ ${R.length} คน`:'',E.length?`คำขอแก้รายชื่อ ${E.length} รายการ`:''].filter(Boolean).join(' · ');
+  if(t)toast(`มี${t} · ไปที่ ตั้งค่า › ครูในหมวด เพื่ออนุมัติ`);}catch(e){}}
 // ออกจากระบบจริง (ลบการจำบัญชี) เฉพาะเมื่อครูกดปุ่มเอง; กรณีอัตโนมัติแค่กลับหน้าแรก ไม่ลบ
 function logout(msg){PG=null;{const b=document.getElementById('pgBar');if(b)b.hidden=true;}if(!msg){try{sbc().auth.signOut();}catch(e){}}ME=null;logoutV3(msg);}
 
@@ -3038,12 +3049,193 @@ async function renderTeachers(){
   const box=document.getElementById('tList');if(!box)return;
   try{const db=sbc();const T=ck(await db.from('cr_teachers').select('*').order('created_at'));const I=ck(await db.from('cr_invites').select('*').order('created_at'));
     const R=ck(await db.from('cr_requests').select('*').order('created_at'));
-    box.innerHTML=R.map(r=>`<div class="trow req${r.status==='rejected'?' rej':''}"><div><b>${esc(r.name||r.email)}</b> <span class="pill ${r.status==='pending'?'wait':'off'}">${r.status==='pending'?'ขอเข้าใช้':'ปฏิเสธแล้ว'}</span><br><span class="small muted">${esc(r.email)} · ${esc(String(r.created_at).slice(0,16).replace('T',' '))}</span></div>
+    let E=[];try{E=ck(await db.rpc('cr_edit_list'))||[];}catch(e){}
+    box.innerHTML=(E.length?`<div class="small muted" style="margin:4px 0">📝 คำขอแก้รายชื่อนักเรียน ${E.length} รายการ</div>`+E.map(e=>`<div class="trow req"><div><b>${esc(editReqText(e))}</b><div class="small muted">โดย ${esc(e.teacher||'')} · ${esc(e.at||'')}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" onclick="editDecide(${e.id},true)">อนุมัติ</button><button class="btn quiet sm" onclick="editDecide(${e.id},false)">ปฏิเสธ</button></div></div>`).join(''):'')+R.map(r=>`<div class="trow req${r.status==='rejected'?' rej':''}"><div><b>${esc(r.name||r.email)}</b> <span class="pill ${r.status==='pending'?'wait':'off'}">${r.status==='pending'?'ขอเข้าใช้':'ปฏิเสธแล้ว'}</span><br><span class="small muted">${esc(r.email)} · ${esc(String(r.created_at).slice(0,16).replace('T',' '))}</span></div>
       <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" onclick="approveReq('${r.user_id}')">อนุมัติ</button>${r.status==='pending'?`<button class="btn quiet sm" onclick="rejectReq('${r.user_id}')">ปฏิเสธ</button>`:''}</div></div>`).join('')+T.map(t=>`<div class="trow"><div><b>${esc(t.name||t.email)}</b>${t.is_admin?' <span class="pill">แอดมิน</span>':''}${t.active?'':' <span class="pill off">ปิดใช้</span>'}<br><span class="small muted">${esc(t.email)}</span></div>
       ${t.id===ME.id?'':`<button class="btn quiet sm" onclick="toggleTeacher('${t.id}',${!t.active})">${t.active?'ปิดใช้':'เปิดใช้'}</button>`}</div>`).join('')+
       I.map(i=>`<div class="trow"><div><b>${esc(i.email)}</b> <span class="pill wait">รอเข้าระบบครั้งแรก</span></div><button class="btn quiet sm" onclick="uninvite('${esc(i.email)}')">ยกเลิก</button></div>`).join('');}
   catch(e){box.textContent='โหลดรายชื่อครูไม่ได้: '+errMsg(e);}
 }
+/* ---------- รายชื่อนักเรียน: เพิ่มแบบง่าย · ย้ายออก · เรียงเลขที่ · คำขอแก้ไข ---------- */
+const PREFIXES=['เด็กชาย','เด็กหญิง','นาย','นางสาว'];
+function normCls(t){t=String(t||'').replace(/\s+/g,'').replace(/[\\\-]/g,'/');
+  if(/^\d+\/\d+$/.test(t))t='ม.'+t;t=t.replace(/^(ม|ป)\.?(?=\d)/,'$1.');return t;}
+function normName(n){n=String(n||'').replace(/\s+/g,' ').trim();for(const p of PREFIXES.concat(['ด.ช.','ด.ญ.','น.ส.'])){if(n.startsWith(p+' '))n=p+n.slice(p.length+1);}
+  return n.replace(/^ด\.ช\./,'เด็กชาย').replace(/^ด\.ญ\./,'เด็กหญิง').replace(/^น\.ส\./,'นางสาว');}
+const clsStudents=c=>DB.allS.filter(s=>s.cls===c).sort((a,b)=>(Number(a.no)||999)-(Number(b.no)||999)||thCompare(a.id,b.id));
+function stuNextNo(c){return clsStudents(c).reduce((m,s)=>Math.max(m,Number(s.no)||0),0)+1;}
+function noGaps(c){const ns=clsStudents(c).map(s=>Number(s.no)||0).filter(Boolean).sort((a,b)=>a-b);const miss=[];
+  for(let i=1;i<=(ns[ns.length-1]||0);i++)if(!ns.includes(i))miss.push(i);const dup=ns.filter((n,i)=>ns.indexOf(n)!==i);return {miss,dup,blank:clsStudents(c).filter(s=>!Number(s.no)).length};}
+const pendingOf=code=>(DB.edits||[]).filter(e=>e.code===code);
+const ADMIN_NAME=()=>'แอดมิน';
+async function reqEdit(kind,code,payload,label){
+  try{const r=ck(await sbc().rpc('cr_request_edit',{p_kind:kind,p_code:code||null,p_payload:payload||{}}));if(r&&r.error){toast(r.error);return false;}
+    (DB.edits=DB.edits||[]).push({id:r.id,kind,code:code||'',payload:payload||{}});save();renderStudents();
+    toast('ส่งคำขอแล้ว: '+label+' · รอแอดมินอนุมัติ');return true;}
+  catch(e){toast('ส่งคำขอไม่สำเร็จ: '+errMsg(e));return false;}
+}
+// ยกเว้นงานที่เลยกำหนดแล้ว (เฉพาะวิชาของฉัน) ให้นักเรียนที่เพิ่งย้ายเข้า
+function pastDueFor(cls){const g=gradeOf(cls);
+  return (DB.allA||[]).filter(a=>{const sj=(DB.subjects||[]).find(x=>x.id===a.subj);if(!sj)return false;
+    const cl=sj.classes||[];if(cl.length&&!cl.includes(cls)&&!cl.includes(g))return false;
+    return (a.scope==='all'||a.scope===cls||a.scope===g)&&isPastDue(a);});}
+function excuseOld(sid,cls){const L=pastDueFor(cls);if(!L.length)return 0;const now=nowStr();const items=[];
+  DB.scores[sid]=DB.scores[sid]||{};L.forEach(a=>{if(DB.scores[sid][a.id])return;DB.scores[sid][a.id]={score:null,st:'excused',at:now,note:'นักเรียนย้ายเข้า'};
+    items.push({sid,aid:a.id,score:null,status:'excused',at:now,note:'นักเรียนย้ายเข้า'});});
+  if(items.length){save();op('bulkSetScores',{items});}return items.length;}
+
+let ADD=null;
+function addStudentPrompt(cls0){
+  const cls=normCls(cls0||(stuFilter!=='__all'?stuFilter:'')||lsGet('ssv4s_add_cls')||allClasses()[0]||'');
+  ADD={cls,recent:[]};
+  openModal({title:'เพิ่มนักเรียน',ok:'บันทึก แล้วเพิ่มคนต่อไป',cancel:'เสร็จ',body:`<div class="addf">
+    <div class="col"><label>ห้อง</label><div class="chips" id="afCls"></div><input id="afClsOther" placeholder="พิมพ์ห้อง เช่น ม.5/1" hidden oninput="afSetCls(this.value,true)"></div>
+    <div class="row afrow"><div class="col" style="flex:0 1 96px"><label for="afNo">เลขที่</label><input id="afNo" class="mono" inputmode="numeric" maxlength="3"></div>
+      <div class="col grow"><label for="afId">เลขประจำตัว</label><input id="afId" class="mono" inputmode="numeric" autocomplete="off" maxlength="12" oninput="afDup()"></div></div>
+    <div id="afDupBox" class="afdup" hidden></div>
+    <div class="col"><label for="afName">ชื่อ-สกุล</label><div class="chips" id="afPre">${PREFIXES.map(p=>`<button type="button" class="chip" data-p="${p}">${p}</button>`).join('')}</div>
+      <input id="afName" autocomplete="off" placeholder="เช่น สมชาย ใจดี" oninput="afPreMark()"></div>
+    <label class="afex" id="afExWrap" hidden><input type="checkbox" id="afEx" checked> <span id="afExTxt"></span></label>
+    <div id="afRecent" class="afrecent"></div></div>`,
+    onOk:()=>{afSave();return false;}});
+  document.querySelectorAll('#afPre .chip').forEach(b=>b.onclick=()=>{const n=document.getElementById('afName');let v=n.value.trim();
+    for(const p of PREFIXES)if(v.startsWith(p)){v=v.slice(p.length).trim();break;}n.value=b.dataset.p+v;afPreMark();n.focus();});
+  ['afId','afName','afNo'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();
+    if(id==='afId')document.getElementById('afName').focus();else afSave();}}));
+  afSetCls(cls);setTimeout(()=>document.getElementById(cls?'afId':'afClsOther').focus(),50);
+}
+function afSetCls(c,typing){
+  c=normCls(c);ADD.cls=c;const L=allClasses();const box=document.getElementById('afCls');const other=document.getElementById('afClsOther');
+  if(!typing){box.innerHTML=L.map(x=>`<button type="button" class="chip ${x===c?'active':''}" data-c="${esc(x)}">${esc(x)}</button>`).join('')+
+      `<button type="button" class="chip ${c&&!L.includes(c)?'active':''}" data-o="1">＋ ห้องอื่น</button>`;
+    box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{other.hidden=true;afSetCls(b.dataset.c);document.getElementById('afId').focus();});
+    box.querySelector('[data-o]').onclick=()=>{other.hidden=false;other.value='';ADD.cls='';box.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',!!x.dataset.o));other.focus();};
+    if(c&&!L.includes(c)){other.hidden=false;other.value=c;}else if(!L.length){other.hidden=false;}}
+  document.getElementById('afNo').value=c?stuNextNo(c):'';
+  const n=c?pastDueFor(c).length:0;document.getElementById('afExWrap').hidden=!n;
+  document.getElementById('afExTxt').textContent=`งานที่เลยกำหนดแล้ว ${n} ชิ้นในวิชาของฉัน → ให้ "ยกเว้น" (ไม่นับเป็นขาดส่ง) · ไม่ติ๊ก = ให้ส่งย้อนหลังได้`;
+  afDup();
+}
+function afPreMark(){const v=document.getElementById('afName').value;document.querySelectorAll('#afPre .chip').forEach(b=>b.classList.toggle('active',v.startsWith(b.dataset.p)));}
+function afDup(){
+  const id=document.getElementById('afId').value.trim(),box=document.getElementById('afDupBox');if(!box)return null;
+  const a=id&&DB.allS.find(s=>s.id===id),m=id&&(DB.moved||[]).find(s=>s.id===id);
+  if(!a&&!m){box.hidden=true;return null;}
+  box.hidden=false;
+  if(a&&a.cls===ADD.cls)box.innerHTML=`⚠️ <b>${esc(a.name)}</b> อยู่ห้องนี้แล้ว (เลขที่ ${esc(a.no||'-')}) · ถ้าจะแก้ ให้กด "แก้ไข" ที่ชื่อในตาราง`;
+  else if(a)box.innerHTML=`⚠️ เลขนี้คือ <b>${esc(a.name)}</b> อยู่ห้อง ${esc(a.cls||'-')} <button type="button" class="btn sm" onclick="afMoveHere('${esc(a.id)}')">ย้ายมาห้อง ${esc(ADD.cls)}</button>`;
+  else box.innerHTML=`↩️ <b>${esc(m.name)}</b> เคยย้ายออกจาก ${esc(m.cls||'-')} <button type="button" class="btn sm" onclick="afMoveHere('${esc(m.id)}',true)">คืนสถานะเข้าห้อง ${esc(ADD.cls)}</button>`;
+  return a||m;
+}
+async function afMoveHere(id,fromMoved){
+  if(!ADD.cls){toast('เลือกห้องก่อน');return;}
+  const no=document.getElementById('afNo').value.trim();const s=DB.allS.find(x=>x.id===id)||(DB.moved||[]).find(x=>x.id===id);if(!s)return;
+  if(!isAdmin()){if(fromMoved)await reqEdit('restore',id,{},'คืนสถานะ '+s.name);await reqEdit('edit',id,{cls:ADD.cls,no},'ย้าย '+s.name+' เข้า '+ADD.cls);afAfter(s.name+' (รออนุมัติ)');return;}
+  try{if(fromMoved){ck(await sbc().rpc('cr_set_moved',{p_code:id,p_moved:false}));DB.moved=DB.moved.filter(x=>x.id!==id);DB.allS.push(normStudent(s));}
+    const t=DB.allS.find(x=>x.id===id);Object.assign(t,{cls:ADD.cls,grade:gradeOf(ADD.cls),no});save();op('upsertStudents',{rows:[t]});
+    if(document.getElementById('afEx').checked&&!document.getElementById('afExWrap').hidden)excuseOld(id,ADD.cls);
+    afAfter(t.name);toast(t.name+' → '+ADD.cls+' เลขที่ '+(no||'-'));}
+  catch(e){toast('ไม่สำเร็จ: '+errMsg(e));}
+}
+function afSave(){
+  if(!ADD)return;const cls=ADD.cls,id=document.getElementById('afId').value.trim(),name=normName(document.getElementById('afName').value),no=document.getElementById('afNo').value.trim();
+  if(!cls){toast('เลือกห้องก่อน');return;}
+  if(!/^[0-9A-Za-z]{2,12}$/.test(id)){toast('ใส่เลขประจำตัว (ตัวเลข 2–12 หลัก)');document.getElementById('afId').focus();return;}
+  if(afDup()){toast('เลขประจำตัวนี้มีอยู่แล้ว ดูคำแนะนำในกรอบสีเหลือง');return;}
+  if(!name||PREFIXES.includes(name)){toast('ใส่ชื่อ-สกุล');document.getElementById('afName').focus();return;}
+  if(no&&!/^\d{1,3}$/.test(no)){toast('เลขที่ต้องเป็นตัวเลข');return;}
+  if(no&&clsStudents(cls).some(s=>String(s.no)===no)){toast('เลขที่ '+no+' ในห้องนี้มีคนแล้ว ใช้ "เรียงเลขที่ใหม่" ในหน้านักเรียนได้');return;}
+  ingest([{id,name,cls,no}],true);lsSet('ssv4s_add_cls',cls);
+  let ex=0;if(document.getElementById('afEx').checked&&!document.getElementById('afExWrap').hidden)ex=excuseOld(id,cls);
+  toast(`เพิ่ม ${name} · ${cls} เลขที่ ${no||'-'}${ex?` · ยกเว้นงานเก่า ${ex} ชิ้น`:''}`);
+  afAfter(name+' · '+cls+' เลขที่ '+(no||'-'));
+}
+function afAfter(label){
+  ADD.recent.unshift(label);document.getElementById('afId').value='';document.getElementById('afName').value='';afPreMark();
+  document.getElementById('afNo').value=ADD.cls?stuNextNo(ADD.cls):'';afDup();
+  document.getElementById('afRecent').innerHTML='<b>เพิ่มแล้ว</b>'+ADD.recent.slice(0,6).map(r=>`<div>✓ ${esc(r)}</div>`).join('');
+  document.getElementById('afId').focus();
+}
+
+function editStudent(id){
+  const s=findStudent(id)||DB.allS.find(x=>x.id===id);if(!s)return;
+  studentForm(isAdmin()?'แก้ไขข้อมูลนักเรียน':'ขอแก้ไขข้อมูลนักเรียน',s,async v=>{
+    v.cls=normCls(v.cls);v.name=normName(v.name);
+    if(!isAdmin()){await reqEdit('edit',s.id,{name:v.name,cls:v.cls,no:v.no},'แก้ข้อมูล '+s.name);return;}
+    Object.assign(s,{name:v.name,cls:v.cls,grade:gradeOf(v.cls),no:v.no});save();renderStudents();renderStuChips();op('upsertStudents',{rows:[s]});toast('แก้ไขแล้ว');});
+  if(!isAdmin())setTimeout(()=>{const b=document.getElementById('mOk');if(b)b.textContent='ส่งคำขอให้แอดมิน';},0);
+}
+async function moveOut(id){
+  const s=DB.allS.find(x=>x.id===id);if(!s)return;
+  if(!await ask('ย้ายออก',`<b>${esc(s.name)}</b> (${esc(s.cls)} เลขที่ ${esc(s.no||'-')})<br>ชื่อจะหายจากรายชื่อห้อง หน้าตรวจงาน ตารางคะแนน เช็กชื่อ และรายงานตัดเกรด<br>คะแนนเดิม<b>ยังเก็บไว้</b> และกดคืนสถานะได้ทีหลัง${isAdmin()?'':'<br><br>ระบบจะส่งคำขอให้แอดมินอนุมัติ'}`,isAdmin()?'ย้ายออก':'ส่งคำขอ',true))return;
+  if(!isAdmin()){await reqEdit('move_out',id,{},'ย้ายออก '+s.name);return;}
+  try{ck(await sbc().rpc('cr_set_moved',{p_code:id,p_moved:true}));
+    DB.allS=DB.allS.filter(x=>x.id!==id);(DB.moved=DB.moved||[]).push({id:s.id,name:s.name,cls:s.cls,no:s.no,moved:nowStr().slice(0,10)});save();renderStudents();renderStuChips();
+    const g=noGaps(s.cls);toast(s.name+' ย้ายออกแล้ว'+(g.miss.length?' · กด "เรียงเลขที่ใหม่" เพื่อเลื่อนเลขที่':''));}
+  catch(e){toast('ไม่สำเร็จ: '+errMsg(e));}
+}
+async function restoreStu(id){
+  const s=(DB.moved||[]).find(x=>x.id===id);if(!s)return;
+  if(!isAdmin()){await reqEdit('restore',id,{},'คืนสถานะ '+s.name);return;}
+  try{ck(await sbc().rpc('cr_set_moved',{p_code:id,p_moved:false}));DB.moved=DB.moved.filter(x=>x.id!==id);DB.allS.push(normStudent(s));save();renderStudents();renderStuChips();toast('คืนสถานะ '+s.name+' แล้ว');}
+  catch(e){toast('ไม่สำเร็จ: '+errMsg(e));}
+}
+async function delForever(id){
+  const s=(DB.moved||[]).find(x=>x.id===id);if(!s||!isAdmin())return;
+  if(!await ask('ลบถาวร',`ลบ <b>${esc(s.name)}</b> ออกจากระบบ พร้อมคะแนนทุกวิชาของทุกครู · <b>กู้คืนไม่ได้</b><br>ปกติแค่ "ย้ายออก" ก็พอ ไม่ต้องลบ`,'ลบถาวร',true))return;
+  DB.moved=DB.moved.filter(x=>x.id!==id);delete DB.scores[id];save();renderStudents();op('deleteStudent',{id});toast('ลบถาวรแล้ว');
+}
+function renumberPrompt(cls){
+  const L=clsStudents(cls);if(!L.length)return;
+  const rows=L.map((s,i)=>({s,old:String(s.no||''),nw:String(i+1)}));const ch=rows.filter(r=>r.old!==r.nw);
+  if(!ch.length){toast('เลขที่ห้อง '+cls+' เรียงต่อกันครบแล้ว');return;}
+  openModal({title:'เรียงเลขที่ใหม่ · '+cls,ok:isAdmin()?`บันทึก (${ch.length} คน)`:'ส่งคำขอให้แอดมิน',body:`<p class="small muted" style="margin:0 0 8px">เรียงตามเลขที่เดิม แล้วเลื่อนช่องที่ว่างขึ้น · แก้เลขในช่องได้ถ้าโรงเรียนเรียงต่างจากนี้ · คะแนนไม่สลับคน (ผูกกับเลขประจำตัว)</p>
+    <div class="tablewrap"><table class="rnum"><thead><tr><th>ชื่อ</th><th class="num">เดิม</th><th class="num">ใหม่</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.old!==r.nw?'chg':''}"><td class="name">${esc(r.s.name)}</td><td class="num mono">${esc(r.old||'-')}</td>
+    <td class="num"><input class="mono" data-rn="${i}" inputmode="numeric" maxlength="3" value="${r.nw}"></td></tr>`).join('')}</tbody></table></div>`,
+    onOk:()=>{const map=[];const seen={};let bad='';
+      document.querySelectorAll('[data-rn]').forEach(inp=>{const r=rows[+inp.dataset.rn];const v=inp.value.trim();if(v&&!/^\d{1,3}$/.test(v))bad='เลขที่ต้องเป็นตัวเลข';
+        if(v&&seen[v])bad='เลขที่ '+v+' ซ้ำกัน';seen[v]=1;if(v!==r.old)map.push({code:r.s.id,no:v});});
+      if(bad){toast(bad);return false;}if(!map.length){toast('ไม่มีอะไรเปลี่ยน');return;}
+      if(!isAdmin()){reqEdit('renumber',null,{cls,map},'เรียงเลขที่ '+cls);return;}
+      sbc().rpc('cr_renumber',{p_map:map}).then(r=>{ck(r);map.forEach(m=>{const s=DB.allS.find(x=>x.id===m.code);if(s)s.no=m.no;});save();renderStudents();toast('เรียงเลขที่ '+cls+' แล้ว '+map.length+' คน');})
+        .catch(e=>toast('ไม่สำเร็จ: '+errMsg(e)));}});
+}
+const KIND_TXT={move_out:'ย้ายออก',restore:'คืนสถานะ',edit:'แก้ข้อมูล',renumber:'เรียงเลขที่'};
+function renderStudents(){
+  const q=(document.getElementById('stuSearch').value||'').trim().toLowerCase();
+  let list=DB.allS.slice();const one=stuFilter!=='__all';
+  if(one)list=list.filter(s=>s.cls===stuFilter);
+  if(q)list=list.filter(s=>String(s.id).toLowerCase().includes(q)||String(s.name).toLowerCase().includes(q));
+  list.sort((a,b)=>thCompare(a.cls,b.cls)||(Number(a.no||0)-Number(b.no||0))||thCompare(a.id,b.id));
+  const el=document.getElementById('stuTable');
+  let bar='';
+  if(one){const g=noGaps(stuFilter);const warn=g.miss.length||g.dup.length||g.blank;
+    const pend=(DB.edits||[]).filter(e=>e.kind==='renumber'&&e.payload&&e.payload.cls===stuFilter).length;
+    bar=`<div class="clsbar"><div><b>${esc(stuFilter)}</b> · ${clsStudents(stuFilter).length} คน${warn?` <span class="pill wait">${[g.miss.length?'เลขที่ขาด '+g.miss.slice(0,6).join(', ')+(g.miss.length>6?'…':''):'',g.dup.length?'เลขที่ซ้ำ '+[...new Set(g.dup)].join(', '):'',g.blank?'ไม่มีเลขที่ '+g.blank+' คน':''].filter(Boolean).join(' · ')}</span>`:''}${pend?' <span class="pill wait">⏳ รออนุมัติเรียงเลขที่</span>':''}</div>
+      <div class="row" style="gap:6px"><button class="btn sm" onclick="addStudentPrompt('${esc(stuFilter)}')">＋ เพิ่มเข้าห้องนี้</button><button class="btn ${warn?'':'quiet'} sm" onclick="renumberPrompt('${esc(stuFilter)}')">🔢 เรียงเลขที่ใหม่</button></div></div>`;}
+  const mv=(DB.moved||[]).filter(s=>!one||s.cls===stuFilter).filter(s=>!q||String(s.id).includes(q)||String(s.name).toLowerCase().includes(q));
+  const movedHtml=mv.length?`<details class="moved"><summary>🚪 ย้ายออกแล้ว ${mv.length} คน (คะแนนเดิมยังเก็บไว้)</summary><table><tbody>${mv.map(s=>`<tr><td class="mono">${esc(s.id)}</td><td class="name">${esc(s.name)}</td><td>${esc(s.cls)}</td><td class="small muted">${esc(s.moved||'')}</td>
+    <td class="act">${pendingOf(s.id).length?'<span class="pill wait">⏳ รออนุมัติ</span>':`<button class="btn text sm" onclick="restoreStu('${esc(s.id)}')">↩️ คืนสถานะ</button>`}${isAdmin()?`<button class="btn text sm danger" onclick="delForever('${esc(s.id)}')">ลบถาวร</button>`:''}</td></tr>`).join('')}</tbody></table></details>`:'';
+  const sb=document.getElementById('stuBar'),sm=document.getElementById('stuMoved');if(sb)sb.innerHTML=bar;if(sm)sm.innerHTML=movedHtml;
+  if(!list.length){el.innerHTML=emptyBox(DB.allS.length?'ไม่พบนักเรียนที่ค้นหา':'ยังไม่มีรายชื่อนักเรียน',DB.allS.length?'':'กด "＋ เพิ่มนักเรียน" หรือนำเข้าไฟล์ด้านบน');return;}
+  el.innerHTML=`<table><thead><tr><th class="num">เลขที่</th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ชั้น</th>${PROFILE.requirePin?'<th>PIN</th>':''}<th></th></tr></thead><tbody>`+
+    list.map(s=>{const p=pendingOf(s.id);return `<tr>
+      <td class="num">${esc(s.no||'')}</td><td class="mono">${esc(s.id)}</td><td class="name">${esc(s.name)}${p.length?` <span class="pill wait" title="รอแอดมินอนุมัติ">⏳ รออนุมัติ: ${p.map(e=>KIND_TXT[e.kind]).join(", ")}</span>`:''}</td><td>${esc(s.cls)}</td>${PROFILE.requirePin?`<td class="pin">${esc(s.pin||'…')}</td>`:''}
+      <td class="act"><button class="btn text sm" data-edit="${esc(s.id)}">แก้ไข</button><button class="btn text sm" data-mv="${esc(s.id)}">🚪 ย้ายออก</button></td>
+    </tr>`;}).join('')+`</tbody></table>`;
+  el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editStudent(b.dataset.edit));
+  el.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>moveOut(b.dataset.mv));
+}
+// แอดมิน: คำขอแก้รายชื่อจากครูท่านอื่น
+function editReqText(e){const s=e.student,n=s?`${s.name} (${s.cls} เลขที่ ${s.no==null?'-':s.no})`:(e.code||'');const P=e.payload||{};
+  if(e.kind==='move_out')return `ย้ายออก: ${n}`;if(e.kind==='restore')return `คืนสถานะ: ${n}`;
+  if(e.kind==='edit')return `แก้ ${n} → `+[P.name&&s&&P.name!==s.name?'ชื่อ '+P.name:'',P.cls&&s&&P.cls!==s.cls?'ห้อง '+P.cls:'',P.no!==undefined&&s&&String(P.no)!==String(s.no==null?'':s.no)?'เลขที่ '+(P.no||'-'):''].filter(Boolean).join(' · ');
+  if(e.kind==='renumber')return `เรียงเลขที่ ${P.cls}: `+(P.map||[]).slice(0,8).map(m=>{const t=DB.allS.find(x=>x.id===m.code);return (t?firstName(t.name):m.code)+'→'+(m.no||'-');}).join(', ')+((P.map||[]).length>8?'…':'');
+  return e.kind;}
+async function editDecide(id,ok){try{const r=ck(await sbc().rpc('cr_edit_decide',{p_id:id,p_ok:ok}));if(r&&r.error)toast(r.error);else toast(ok?'อนุมัติแล้ว':'ปฏิเสธแล้ว');
+  renderTeachers();if(ok)reloadAll();}catch(e){toast(errMsg(e));}}
+
 /* ---------- นักเรียน: QR ของฉัน (ลืมบัตร ยื่นมือถือให้ครูสแกนแทนได้) ---------- */
 let ME_NAME='',meWake=null;
 function meQrBtn(){return STU?`<button class="meqr-btn" onclick="meQR()"><span class="i">▦</span><span><b>แสดง QR ของฉัน</b><span class="small muted">ลืมบัตร? เปิดอันนี้ให้ครูสแกนส่งงานแทนได้เลย</span></span></button>`:'';}
